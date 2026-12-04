@@ -9,10 +9,13 @@ services:
       POSTGRES_PASSWORD: postgrespassword
     ports:
       - "5432:5432"
+      # Optional conflict-free endpoint when Windows PostgreSQL also owns 5432.
+      - "127.0.0.1:5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./migrations/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
       - ./migrations/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql
+      - ./migrations/03_reporting_role.sql:/docker-entrypoint-initdb.d/03_reporting_role.sql
 
 volumes:
   pgdata:

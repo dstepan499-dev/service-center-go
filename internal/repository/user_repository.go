@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"service-center-go/internal/models"
 	"strings"
+	"unicode/utf8"
 )
 
 type UserRepository struct {
@@ -63,24 +64,27 @@ func (r *UserRepository) Authenticate(username, password string) (*models.User, 
 }
 
 func (r *UserRepository) ChangePassword(userID int, oldPassword, newPassword string) error {
-	if strings.TrimSpace(newPassword) == "" || len(newPassword) < 6 {
+	if strings.TrimSpace(oldPassword) == "" {
+		return errors.New("введите текущий пароль")
+	}
+	if strings.TrimSpace(newPassword) == "" || utf8.RuneCountInString(newPassword) < 6 {
 		return errors.New("новый пароль должен содержать минимум 6 символов")
 	}
 
 	oldHash := HashPassword(oldPassword)
 	newHash := HashPassword(newPassword)
 
-	var exists bool
-	checkQuery := `SELECT EXISTS(SELECT 1 FROM app_users WHERE id = $1 AND password_hash = $2)`
-	err := r.db.QueryRow(checkQuery, userID, oldHash).Scan(&exists)
-	if err != nil || !exists {
-		return errors.New("текущий пароль указан неверно")
-	}
-
-	updateQuery := `UPDATE app_users SET password_hash = $1 WHERE id = $2`
-	_, err = r.db.Exec(updateQuery, newHash, userID)
+	updateQuery := `UPDATE app_users SET password_hash = $1 WHERE id = $2 AND password_hash = $3 AND is_active = TRUE`
+	result, err := r.db.Exec(updateQuery, newHash, userID, oldHash)
 	if err != nil {
 		return fmt.Errorf("не удалось обновить пароль: %w", err)
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n != 1 {
+		return errors.New("текущий пароль указан неверно")
 	}
 
 	return nil
