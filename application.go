@@ -41,6 +41,10 @@ type ActionResult struct {
 func NewApp() *App { return &App{} }
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	if err := config.LoadEnv(); err != nil {
+		log.Printf("Настройки: %v", err)
+		return
+	}
 	cfg := config.LoadConfig()
 	db, err := database.Connect(cfg)
 	if err != nil {
