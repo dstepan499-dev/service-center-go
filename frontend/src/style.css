@@ -170,3 +170,11 @@
   list-style: none;
   padding-inline-start: 0;
 }
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.settings-language { margin-top: 12px }
