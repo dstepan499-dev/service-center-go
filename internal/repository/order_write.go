@@ -68,16 +68,6 @@ func (r *OrderRepository) SaveOrder(ctx context.Context, d models.OrderInputDTO,
 	}
 	defer tx.Rollback()
 	var exists bool
-	clientQuery := `SELECT EXISTS(SELECT 1 FROM individuals WHERE id=$1)`
-	if d.ClientType == "legal" {
-		clientQuery = `SELECT EXISTS(SELECT 1 FROM legal_entities WHERE id=$1)`
-	}
-	if err = tx.QueryRowContext(ctx, clientQuery, d.ClientID).Scan(&exists); err != nil {
-		return err
-	}
-	if !exists {
-		return errors.New("клиент не найден")
-	}
 	if err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM employees e JOIN positions p ON p.id=e.position_id WHERE e.id=$1 AND e.status='active' AND p.name ILIKE '%мастер%')`, d.MasterID).Scan(&exists); err != nil {
 		return err
 	}
@@ -113,10 +103,13 @@ func (r *OrderRepository) SaveOrder(ctx context.Context, d models.OrderInputDTO,
 		if err != nil {
 			return err
 		}
-	} else {
-		if master != nil {
-			return errors.New("мастер не может создавать заказ")
-		}
+	} else if master != nil {
+		return errors.New("мастер не может создавать заказ")
+	}
+	if err := lockClient(ctx, tx, d.ClientType, d.ClientID, false); err != nil {
+		return err
+	}
+	if d.ID <= 0 {
 		err = tx.QueryRowContext(ctx, `INSERT INTO orders(order_number,item_id,client_type,client_id,master_id,acceptance_date,warranty_months,total_cost,status,quality) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'diagnostics',$9) RETURNING id`, d.OrderNumber, d.ItemID, d.ClientType, d.ClientID, d.MasterID, d.AcceptanceDate, d.WarrantyMonths, d.TotalCost, d.Quality).Scan(&d.ID)
 		if err != nil {
 			return err

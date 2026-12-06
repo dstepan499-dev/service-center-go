@@ -1,13 +1,13 @@
 export namespace main {
-
+	
 	export class ActionResult {
 	    success: boolean;
 	    message: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new ActionResult(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.success = source["success"];
@@ -18,7 +18,7 @@ export namespace main {
 }
 
 export namespace models {
-
+	
 	export class User {
 	    id: number;
 	    username: string;
@@ -28,11 +28,11 @@ export namespace models {
 	    isActive: boolean;
 	    // Go type: time
 	    createdAt: any;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new User(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -43,7 +43,7 @@ export namespace models {
 	        this.isActive = source["isActive"];
 	        this.createdAt = this.convertValues(source["createdAt"], null);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -66,18 +66,18 @@ export namespace models {
 	    success: boolean;
 	    message: string;
 	    user?: User;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new AuthResponse(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.success = source["success"];
 	        this.message = source["message"];
 	        this.user = this.convertValues(source["user"], User);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -96,15 +96,75 @@ export namespace models {
 		    return a;
 		}
 	}
+	export class DirectoryRecord {
+	    id: number;
+	    kind: string;
+	    surname: string;
+	    first_name: string;
+	    patronymic: string;
+	    name: string;
+	    ok_code: string;
+	    abbreviation: string;
+	    house_number: string;
+	    apartment_number: string;
+	    phone: string;
+	    head_surname: string;
+	    head_first_name: string;
+	    head_patronymic: string;
+	    inn: string;
+	    payment_account: string;
+	    corr_account: string;
+	    bank_id: number;
+	    street_id: number;
+	    city_id: number;
+	    item_type_id: number;
+	    brand_id: number;
+	    serial_number: string;
+	    operation_months: number;
+	    photo_path: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new DirectoryRecord(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.kind = source["kind"];
+	        this.surname = source["surname"];
+	        this.first_name = source["first_name"];
+	        this.patronymic = source["patronymic"];
+	        this.name = source["name"];
+	        this.ok_code = source["ok_code"];
+	        this.abbreviation = source["abbreviation"];
+	        this.house_number = source["house_number"];
+	        this.apartment_number = source["apartment_number"];
+	        this.phone = source["phone"];
+	        this.head_surname = source["head_surname"];
+	        this.head_first_name = source["head_first_name"];
+	        this.head_patronymic = source["head_patronymic"];
+	        this.inn = source["inn"];
+	        this.payment_account = source["payment_account"];
+	        this.corr_account = source["corr_account"];
+	        this.bank_id = source["bank_id"];
+	        this.street_id = source["street_id"];
+	        this.city_id = source["city_id"];
+	        this.item_type_id = source["item_type_id"];
+	        this.brand_id = source["brand_id"];
+	        this.serial_number = source["serial_number"];
+	        this.operation_months = source["operation_months"];
+	        this.photo_path = source["photo_path"];
+	    }
+	}
 	export class LookupItem {
 	    id: number;
 	    name: string;
 	    type?: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new LookupItem(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -115,11 +175,11 @@ export namespace models {
 	export class OrderPartInput {
 	    partId: number;
 	    quantity: number;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new OrderPartInput(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.partId = source["partId"];
@@ -131,11 +191,11 @@ export namespace models {
 	    parts: string[];
 	    faultIds: number[];
 	    partItems: OrderPartInput[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new OrderDetail(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.faults = source["faults"];
@@ -143,7 +203,7 @@ export namespace models {
 	        this.faultIds = source["faultIds"];
 	        this.partItems = this.convertValues(source["partItems"], OrderPartInput);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -179,11 +239,11 @@ export namespace models {
 	    partId?: number;
 	    partQuantity: number;
 	    parts: OrderPartInput[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new OrderInputDTO(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -203,7 +263,7 @@ export namespace models {
 	        this.partQuantity = source["partQuantity"];
 	        this.parts = this.convertValues(source["parts"], OrderPartInput);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -222,7 +282,7 @@ export namespace models {
 		    return a;
 		}
 	}
-
+	
 	export class OrderView {
 	    id: number;
 	    orderNumber: string;
@@ -239,11 +299,11 @@ export namespace models {
 	    totalCost: number;
 	    status: string;
 	    quality: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new OrderView(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -271,11 +331,11 @@ export namespace models {
 	    purchasePrice: number;
 	    retailPrice: number;
 	    supplierId: number;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new SparePartInputDTO(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -296,11 +356,11 @@ export namespace models {
 	    retailPrice: number;
 	    supplierId: number;
 	    supplierName: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new SparePartView(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -317,15 +377,15 @@ export namespace models {
 }
 
 export namespace repository {
-
+	
 	export class Series {
 	    labels: string[];
 	    values: number[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new Series(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.labels = source["labels"];
@@ -340,11 +400,11 @@ export namespace repository {
 	    monthly: Series;
 	    statuses: Series;
 	    parts: Series;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new Dashboard(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.revenue = source["revenue"];
@@ -355,7 +415,7 @@ export namespace repository {
 	        this.statuses = this.convertValues(source["statuses"], Series);
 	        this.parts = this.convertValues(source["parts"], Series);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -374,16 +434,64 @@ export namespace repository {
 		    return a;
 		}
 	}
-
+	export class DirectoryRow {
+	    id: number;
+	    kind: string;
+	    values: any[];
+	
+	    static createFrom(source: any = {}) {
+	        return new DirectoryRow(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.kind = source["kind"];
+	        this.values = source["values"];
+	    }
+	}
+	export class DirectoryTable {
+	    columns: string[];
+	    rows: DirectoryRow[];
+	
+	    static createFrom(source: any = {}) {
+	        return new DirectoryTable(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.columns = source["columns"];
+	        this.rows = this.convertValues(source["rows"], DirectoryRow);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
 	export class TableResult {
 	    columns: string[];
 	    rows: any[][];
 	    truncated: boolean;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new TableResult(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.columns = source["columns"];

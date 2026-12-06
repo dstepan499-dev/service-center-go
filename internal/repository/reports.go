@@ -21,6 +21,10 @@ type tableQuerier interface {
 }
 
 func ReadTable(ctx context.Context, db tableQuerier, query string, args ...interface{}) (TableResult, error) {
+	return readTable(ctx, db, 1000, query, args...)
+}
+
+func readTable(ctx context.Context, db tableQuerier, limit int, query string, args ...interface{}) (TableResult, error) {
 	result := TableResult{Columns: []string{}, Rows: [][]interface{}{}}
 	rows, err := db.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -32,7 +36,7 @@ func ReadTable(ctx context.Context, db tableQuerier, query string, args ...inter
 		return result, err
 	}
 	for rows.Next() {
-		if len(result.Rows) >= 1000 {
+		if limit > 0 && len(result.Rows) >= limit {
 			result.Truncated = true
 			break
 		}

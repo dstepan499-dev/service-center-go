@@ -10,15 +10,16 @@ const show = (element, visible) => { element.hidden = !visible; element.classLis
 const statusNames = {diagnostics:'Диагностика', repair:'Ремонт', ready:'Готов', issued:'Выдан'};
 const roleNames = {director:'Директор', admin:'Администратор', manager:'Менеджер', master:'Мастер', warehouse:'Кладовщик'};
 const sections = {
- orders:['▤','Заказы на ремонт','Приём, диагностика и движение заказов'],
- clients:['♙','Клиенты','Физические лица и организации'],
- items:['▣','Техника','Оборудование, принятое в сервис'],
- parts:['⬡','Склад запчастей','Комплектующие, остатки и поставщики'],
- suppliers:['⇄','Поставщики','Контакты партнёров сервисного центра'],
- documents:['▧','Документы','SQL-отчёты и экспорт данных'],
- analytics:['◴','Аналитика','Показатели работы сервисного центра'],
- help:['?','Руководство','Краткая инструкция по работе с системой'],
+ orders:['Заказы на ремонт','Приём, диагностика и движение заказов'],
+ clients:['Клиенты','Физические лица и организации'],
+ items:['Техника','Оборудование, принятое в сервис'],
+ parts:['Склад запчастей','Комплектующие, остатки и поставщики'],
+ suppliers:['Поставщики','Контакты партнёров сервисного центра'],
+ documents:['Документы','SQL-отчёты и экспорт данных'],
+ analytics:['Аналитика','Показатели работы сервисного центра'],
+ help:['Руководство пользователя','Краткая инструкция по работе с системой'],
 };
+const directorySections = ['clients', 'items', 'suppliers'];
 const permissions = {
  director:Object.keys(sections), admin:Object.keys(sections),
  manager:['orders','clients','items','help'], master:['orders','parts','help'], warehouse:['parts','suppliers','help'],
@@ -77,7 +78,7 @@ $('login-form').addEventListener('submit',async(event)=>{
    state.user=response.user;state.generation++;$('password').value='';
    $('user-name').textContent=state.user.fullName;$('user-role').textContent=roleNames[state.user.role]||state.user.role;
    const allowed=permissions[state.user.role]||[];
-   $('navigation').innerHTML=allowed.map(key=>`<button class="nav-item" data-tab="${key}"><span class="nav-icon">${sections[key][0]}</span>${key==='orders'&&state.user.role==='master'?'Мои заказы':sections[key][1]}</button>`).join('');
+   configureNavigation(allowed);
    show($('auth-screen'),false);show($('main-screen'),true);show($('add-order'),state.user.role!=='master');show($('add-part'),canManageParts());
    await navigate(allowed[0]);
   }catch(error){errorText('auth-error',error.message||error);}
@@ -85,6 +86,7 @@ $('login-form').addEventListener('submit',async(event)=>{
 });
 bind('btn-logout',async()=>{
  await API.Logout();state.generation++;state.user=null;state.orders=[];state.parts=[];state.directory=null;state.report=null;state.dashboard=null;
+ $('navigation').querySelectorAll('.nav-group[open]').forEach(group => { group.open = false; });
  Object.values(state.charts).forEach(chart=>chart.destroy());state.charts={};modalBusy=false;closeModal();
  document.querySelectorAll('.view').forEach(el=>show(el,false));
  ['orders-table','parts-table'].forEach(id=>$(id).innerHTML='<thead></thead><tbody></tbody>');
@@ -92,13 +94,58 @@ bind('btn-logout',async()=>{
  ['order-search','part-search','directory-search'].forEach(id=>$(id).value='');$('export-csv').disabled=true;
  show($('main-screen'),false);show($('auth-screen'),true);$('username').focus();
 });
-$('navigation').addEventListener('click',(event)=>{const key=event.target.closest('[data-tab]')?.dataset.tab;if(key)navigate(key).catch(error=>toast(error,true));});
+function configureNavigation(allowed) {
+ $('navigation').querySelectorAll('[data-tab]').forEach(button => {
+  const key = button.dataset.tab;
+  button.textContent = sectionTitle(key);
+  show(button, allowed.includes(key));
+ });
+ show($('directories-menu'), directorySections.some(key => allowed.includes(key)));
+}
+
+function closeNavigationGroup(group) {
+ group.open = false;
+ group.querySelector('summary').focus();
+}
+
+$('navigation').addEventListener('click', event => {
+ const button = event.target.closest('button');
+ if (!button) return;
+ const group = button.closest('.nav-group');
+ if (group) closeNavigationGroup(group);
+ if (button.dataset.tab) navigate(button.dataset.tab).catch(error => toast(error, true));
+}, {capture: true});
+
+document.addEventListener('click', event => {
+ $('navigation').querySelectorAll('.nav-group[open]').forEach(group => {
+  if (!group.contains(event.target)) group.open = false;
+ });
+});
+
+$('navigation').addEventListener('keydown', event => {
+ if (event.key !== 'Escape') return;
+ const group = $('navigation').querySelector('.nav-group[open]');
+ if (!group) return;
+ event.preventDefault();
+ closeNavigationGroup(group);
+});
+
+function sectionTitle(key) {
+ return key==='orders' && state.user.role==='master' ? 'Мои заказы' : sections[key][0];
+}
+
 async function navigate(key) {
  if(!permissions[state.user?.role]?.includes(key))return;
+ if (state.tab !== key && directorySections.includes(key)) {
+  $('directory-search').value = '';
+  sortState.directory = {key: 0, asc: true};
+ }
  state.tab=key;document.querySelectorAll('.view').forEach(el=>show(el,false));
- document.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('active',el.dataset.tab===key));
- $('page-title').textContent=key==='orders'&&state.user.role==='master'?'Мои заказы':sections[key][1];$('page-description').textContent=sections[key][2];
- const view=['clients','items','suppliers'].includes(key)?'directory':key;show($(`view-${view}`),true);
+ $('navigation').querySelectorAll('[data-tab]').forEach(button => {
+  button.setAttribute('aria-current', button.dataset.tab === key ? 'page' : 'false');
+ });
+ $('page-title').textContent=sectionTitle(key);$('page-description').textContent=sections[key][1];
+ const view=directorySections.includes(key)?'directory':key;show($(`view-${view}`),true);
  if(key==='orders')await loadOrders();else if(key==='parts')await loadParts();else if(view==='directory')await loadDirectory();else if(key==='analytics')await loadAnalytics();
 }
 
@@ -174,7 +221,7 @@ $('orders-table').addEventListener('click',async(event)=>{
  try{await busy(button,async()=>{
   if(button.dataset.orderAction==='edit')await editOrder(order);
   else if(button.dataset.orderAction==='delete')confirmDelete(`Вы действительно хотите удалить заказ №${order.orderNumber}?`,async()=>{const r=await API.DeleteOrder(order.id);if(r.success)await loadOrders();return r;});
-  else {const d=await API.GetOrderComposition(order.id);openModal(`Состав заказа ${order.orderNumber}`,`<h3>Выявленные дефекты</h3><ul>${(d.faults?.length?d.faults:['Дефекты не указаны']).map(v=>`<li>${escapeHTML(v)}</li>`).join('')}</ul><h3>Использованные запчасти</h3><ul>${(d.parts?.length?d.parts:['Запчасти не указаны']).map(v=>`<li>${escapeHTML(v)}</li>`).join('')}</ul><div class="form-actions"><button data-close>Закрыть</button></div>`);}
+  else {const d=await API.GetOrderComposition(order.id);openModal(`Состав заказа ${order.orderNumber}`,`<h3>Выявленные дефекты</h3><ul class="order-composition-list" role="list">${(d.faults?.length?d.faults:['Дефекты не указаны']).map(v=>`<li>${escapeHTML(v)}</li>`).join('')}</ul><h3>Использованные запчасти</h3><ul class="order-composition-list" role="list">${(d.parts?.length?d.parts:['Запчасти не указаны']).map(v=>`<li>${escapeHTML(v)}</li>`).join('')}</ul><div class="form-actions"><button data-close>Закрыть</button></div>`);}
  });}catch(error){toast(error,true);}
 });
 $('parts-table').addEventListener('click',async(event)=>{
@@ -182,17 +229,149 @@ $('parts-table').addEventListener('click',async(event)=>{
  try{if(button.dataset.partAction==='edit')await busy(button,()=>editPart(part));else confirmDelete(`Удалить деталь «${part.name}»?`,async()=>{const r=await API.DeleteSparePart(part.id);if(r.success)await loadParts();return r;});}catch(error){toast(error,true);}
 });
 
-function renderResult(id,data,kind,term='') {
- if(!data){$(id).innerHTML='<tbody>'+emptyRow(1,'Нет данных')+'</tbody>';return;}
- const rows=sorted((data.rows||[]).filter(row=>row.some(v=>String(v??'').toLocaleLowerCase('ru').includes(term.toLocaleLowerCase('ru')))),kind);
- $(id).innerHTML=`<thead>${tableHeader(data.columns.map((name,i)=>[i,name]),kind)}</thead><tbody>${rows.length?rows.map(row=>`<tr>${row.map(value=>`<td>${escapeHTML(value??'—')}</td>`).join('')}</tr>`).join(''):emptyRow(Math.max(data.columns.length,1),'Нет данных по заданным условиям')}</tbody>`;
+function renderResult(id, data, kind, term = '', actions) {
+ if (!data) {
+  $(id).innerHTML = '<tbody>' + emptyRow(1, 'Нет данных') + '</tbody>';
+  return;
+ }
+ const search = term.toLocaleLowerCase('ru');
+ const rows = sorted((data.rows ?? []).filter(row => row.some(value => String(value ?? '').toLocaleLowerCase('ru').includes(search))), kind);
+ const header = tableHeader(data.columns.map((name, index) => [index, name]), kind, Boolean(actions));
+ const body = rows.length ? rows.map(row =>
+  `<tr>${row.map(value => `<td>${escapeHTML(value ?? '—')}</td>`).join('')}${actions ? actions(row) : ''}</tr>`
+ ).join('') : emptyRow(Math.max(data.columns.length, 1) + Number(Boolean(actions)), 'Нет данных по заданным условиям');
+ $(id).innerHTML = `<thead>${header}</thead><tbody>${body}</tbody>`;
 }
+
+const addressFields = {
+ city_id: ['Город', 'select'],
+ street_id: ['Улица', 'select'],
+ house_number: ['Номер дома', 'text', 'required maxlength="15"'],
+};
+const phoneField = ['Телефон', 'tel', 'required maxlength="20"'];
+const organizationFields = {
+ name: ['Наименование', 'text', 'required maxlength="200"'],
+ abbreviation: ['Организационно-правовая форма', 'text', 'required maxlength="10"'],
+ ok_code: ['Код ОКВЭД', 'text', 'required maxlength="20"'],
+ phone: phoneField,
+ ...addressFields,
+ head_surname: ['Фамилия руководителя', 'text', 'required maxlength="100"'],
+ head_first_name: ['Имя руководителя', 'text', 'required maxlength="100"'],
+ head_patronymic: ['Отчество руководителя', 'text', 'maxlength="100"'],
+ inn: ['ИНН', 'text', 'required inputmode="numeric" maxlength="12" pattern="[0-9]{10}|[0-9]{12}" title="10 или 12 цифр"'],
+ bank_id: ['Банк', 'select'],
+ payment_account: ['Расчётный счёт', 'text', 'required inputmode="numeric" maxlength="20" pattern="[0-9]{20}" title="20 цифр"'],
+ corr_account: ['Корреспондентский счёт', 'text', 'required maxlength="20"'],
+};
+const directoryForms = {
+ individual: {
+  title: 'Физическое лицо', add: 'Добавить физлицо', fields: {
+   surname: ['Фамилия', 'text', 'required maxlength="100"'],
+   first_name: ['Имя', 'text', 'required maxlength="100"'],
+   patronymic: ['Отчество', 'text', 'maxlength="100"'],
+   phone: phoneField,
+   ...addressFields,
+   apartment_number: ['Квартира', 'text', 'maxlength="15"'],
+  },
+ },
+ legal: {title: 'Организация', add: 'Добавить организацию', fields: organizationFields},
+ items: {
+  title: 'Техника', add: 'Добавить технику', fields: {
+   item_type_id: ['Тип техники', 'select'],
+   brand_id: ['Марка', 'select'],
+   serial_number: ['Серийный номер', 'text', 'required maxlength="100"'],
+   operation_months: ['Эксплуатация, мес.', 'number', 'required min="0" max="2147483647" step="1"'],
+   photo_path: ['Путь к фото', 'text', 'maxlength="255"'],
+  },
+ },
+ suppliers: {title: 'Поставщик', add: 'Добавить поставщика', fields: organizationFields},
+};
+const directoryKind = tab => tab === 'clients' ? 'individual' : tab;
+let directoryRequest = 0;
+
 async function loadDirectory() {
- const tab=state.tab,generation=state.generation;state.directory=null;renderResult('directory-table',null,'directory');
- try{const data=await API.GetDirectory(tab);if(generation!==state.generation||tab!==state.tab)return;state.directory=data;renderDirectory();}catch(error){toast(error,true);}
+ const tab = state.tab;
+ const generation = state.generation;
+ const request = ++directoryRequest;
+ $('add-directory-record').textContent = directoryForms[directoryKind(tab)].add;
+ show($('add-legal-client'), tab === 'clients');
+ state.directory = null;
+ renderDirectory();
+ try {
+  const data = await API.GetDirectory(tab);
+  if (request !== directoryRequest || generation !== state.generation || tab !== state.tab) return;
+  state.directory = data;
+  renderDirectory();
+ } catch (error) {
+  if (request === directoryRequest && generation === state.generation && tab === state.tab) toast(error, true);
+ }
 }
-function renderDirectory(){renderResult('directory-table',state.directory,'directory',$('directory-search').value.trim());}
-bind('refresh-directory',()=>busy($('refresh-directory'),loadDirectory));$('directory-search').addEventListener('input',renderDirectory);bindSort('directory-table','directory',renderDirectory);
+
+function renderDirectory() {
+ const directory = state.directory;
+ if (!directory) {
+  renderResult('directory-table', null, 'directory');
+  return;
+ }
+ const rows = new Map(directory.rows.map(record => [record.values, record]));
+ renderResult('directory-table', {columns: directory.columns, rows: [...rows.keys()]}, 'directory',
+  $('directory-search').value.trim(), values => {
+   const {id, kind} = rows.get(values);
+   const attributes = `type="button" data-directory-id="${id}" data-directory-kind="${escapeHTML(kind)}"`;
+   return `<td><div class="actions"><button ${attributes} data-directory-action="edit">Изменить</button><button ${attributes} data-directory-action="delete" class="quiet-danger">Удалить</button></div></td>`;
+  });
+}
+
+async function editDirectoryRecord(kind, id = 0) {
+ const tab = state.tab;
+ const generation = state.generation;
+ const definition = directoryForms[kind];
+ const [lookups, record] = await Promise.all([
+  API.GetDirectoryLookups(tab),
+  id ? API.GetDirectoryRecord(kind, id) : {operation_months: 0},
+ ]);
+ if (generation !== state.generation || tab !== state.tab) return;
+ const fields = Object.entries(definition.fields);
+ const inputs = fields.map(([key, [label, type, attrs]]) => type === 'select'
+  ? `<label>${label}<select id="dir-${key}" required><option value="">Выберите значение</option>${options(lookups[key], record[key])}</select></label>`
+  : field(label, `dir-${key}`, record[key] ?? '', type, attrs)
+ ).join('');
+ openModal(id ? definition.title : definition.add,
+  `<form id="modal-form"><div class="form-grid">${inputs}</div>${formActions()}</form>`);
+ bindModalForm(async () => {
+  const entry = {kind, id};
+  for (const [key, [, type]] of fields) {
+   const value = $(`dir-${key}`).value;
+   entry[key] = type === 'select' || type === 'number' ? Number(value) : value.trim();
+  }
+  const response = await API.SaveDirectoryRecord(entry);
+  if (response.success && generation === state.generation && tab === state.tab) await loadDirectory();
+  return response;
+ });
+}
+
+bind('add-directory-record', () => busy($('add-directory-record'), () => editDirectoryRecord(directoryKind(state.tab))));
+bind('add-legal-client', () => busy($('add-legal-client'), () => editDirectoryRecord('legal')));
+bind('refresh-directory', () => busy($('refresh-directory'), loadDirectory));
+$('directory-search').addEventListener('input', renderDirectory);
+bindSort('directory-table', 'directory', renderDirectory);
+$('directory-table').addEventListener('click', event => {
+ const button = event.target.closest('[data-directory-action]');
+ if (!button) return;
+ const {directoryAction, directoryKind: kind, directoryId} = button.dataset;
+ const id = Number(directoryId);
+ if (directoryAction === 'edit') {
+  busy(button, () => editDirectoryRecord(kind, id)).catch(error => toast(error, true));
+  return;
+ }
+ const tab = state.tab;
+ const generation = state.generation;
+ confirmDelete('Удалить запись из справочника?', async () => {
+  const response = await API.DeleteDirectoryRecord(kind, id);
+  if (response.success && generation === state.generation && tab === state.tab) await loadDirectory();
+  return response;
+ });
+});
 
 const reports=[
  {name:'Выработка и загрузка мастеров по выполненным ремонтам',sql:`SELECT concat_ws(' ',e.surname,e.first_name,e.patronymic) AS "Мастер",
@@ -228,10 +407,12 @@ bind('export-csv',()=>busy($('export-csv'),async()=>{const r=requireSuccess(awai
 function drawCharts(data) {
  Object.values(state.charts).forEach(chart=>chart.destroy());state.charts={};
  const styles=getComputedStyle(document.documentElement), text=styles.getPropertyValue('--text').trim(),grid=styles.getPropertyValue('--line').trim();
- const palette=['#378f73','#a6c76d','#e2b764','#779ec9','#ab8ac2'];
+ const accent=styles.getPropertyValue('--accent').trim();
+ const accentOutline=styles.getPropertyValue('--primary').trim();
+ const palette=[accent,'#e3a746','#9867d7','#8e9984'];
  for(const key of ['monthly','statuses','parts']){
   const series=data[key],doughnut=key==='statuses';
-  state.charts[key]=new Chart($(`chart-${key}`),{type:doughnut?'doughnut':'bar',data:{labels:(series.labels||[]).map(label=>statusNames[label]||label),datasets:[{label:key==='monthly'?'Выручка, ₽':'Количество',data:series.values||[],backgroundColor:doughnut?palette:'#378f73',borderRadius:doughnut?0:5,borderWidth:0,maxBarThickness:50}]},options:{responsive:true,maintainAspectRatio:false,animation:false,indexAxis:key==='parts'?'y':'x',plugins:{legend:{display:doughnut,position:'bottom',labels:{color:text,padding:18}},tooltip:{callbacks:{label:ctx=>key==='monthly'?money(ctx.raw):`${ctx.raw} шт.`}}},...(doughnut?{cutout:'72%'}:{scales:{x:{ticks:{color:text},grid:{display:key==='parts',color:grid}},y:{beginAtZero:true,ticks:{color:text,precision:0},grid:{color:grid,display:key!=='parts'}}}})},plugins:[{id:'emptyMessage',afterDraw(chart){if(!chart.data.datasets[0].data.some(Number)){const {ctx,chartArea}=chart;ctx.save();ctx.fillStyle=text;ctx.textAlign='center';ctx.font='13px Segoe UI';ctx.fillText('Нет данных за выбранный период',(chartArea.left+chartArea.right)/2,(chartArea.top+chartArea.bottom)/2);ctx.restore();}}}]});
+  state.charts[key]=new Chart($(`chart-${key}`),{type:doughnut?'doughnut':'bar',data:{labels:(series.labels||[]).map(label=>statusNames[label]||label),datasets:[{label:key==='monthly'?'Выручка, ₽':'Количество',data:series.values||[],backgroundColor:doughnut?palette:accent,borderRadius:doughnut?0:5,borderColor:doughnut?styles.getPropertyValue('--card').trim():accentOutline,borderWidth:1,maxBarThickness:50}]},options:{responsive:true,maintainAspectRatio:false,animation:false,indexAxis:key==='parts'?'y':'x',plugins:{legend:{display:doughnut,position:'bottom',labels:{color:text,padding:18}},tooltip:{callbacks:{label:ctx=>key==='monthly'?money(ctx.raw):`${ctx.raw} шт.`}}},...(doughnut?{cutout:'72%'}:{scales:{x:{ticks:{color:text},grid:{display:key==='parts',color:grid}},y:{beginAtZero:true,ticks:{color:text,precision:0},grid:{color:grid,display:key!=='parts'}}}})},plugins:[{id:'emptyMessage',afterDraw(chart){if(!chart.data.datasets[0].data.some(Number)){const {ctx,chartArea}=chart;ctx.save();ctx.fillStyle=text;ctx.textAlign='center';ctx.font='13px Segoe UI';ctx.fillText('Нет данных за выбранный период',(chartArea.left+chartArea.right)/2,(chartArea.top+chartArea.bottom)/2);ctx.restore();}}}]});
  }
 }
 async function loadAnalytics() {
@@ -248,13 +429,33 @@ bind('apply-dates',loadAnalytics);bind('refresh-analytics',loadAnalytics);
 document.querySelectorAll('[data-export-chart]').forEach(button=>button.addEventListener('click',async()=>{
  try{await busy(button,async()=>{const chart=state.charts[button.dataset.exportChart];if(!chart)throw new Error('Сначала загрузите график');const canvas=document.createElement('canvas');canvas.width=chart.canvas.width;canvas.height=chart.canvas.height;const ctx=canvas.getContext('2d');ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--card');ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(chart.canvas,0,0);toast(requireSuccess(await API.ExportChart(canvas.toDataURL('image/png'))).message);});}catch(error){toast(error,true);}
 }));
-bind('btn-about',()=>openModal('О программе',`<div class="brand" style="margin-bottom:24px"><span class="brand-mark">f.</span> fixflow <span class="pill">1.0.0</span></div><p><strong>Информационная система «Сервисный центр по ремонту бытовой техники»</strong></p><p>Дисциплина: «Базы данных»</p><p>Выполнил: студент Дружин Степан Вадимович, гр. АВТ-412.</p><p>Проверил: ассистент каф. АСУ Антонянц Е. Н.</p><p class="muted">Go · Wails v2 · PostgreSQL 16 · HTML5 · CSS3 · Vanilla JavaScript · Vite · Chart.js</p><div class="form-actions"><button data-close class="primary">Понятно</button></div>`));
+bind('btn-about',()=>openModal('О программе',`<p><strong>ИС Сервисный центр</strong> <span class="pill">1.0.0</span></p><p>Дисциплина: «Базы данных»</p><p>Выполнил: студент Дружин Степан Вадимович, гр. АВТ-412.</p><p>Проверил: ассистент каф. АСУ Антонянц Е. Н.</p><p class="muted">Go · Wails v2 · PostgreSQL 16 · HTML5 · CSS3 · Vanilla JavaScript · Vite · Chart.js</p><div class="form-actions"><button data-close class="primary">Понятно</button></div>`));
 bind('btn-change-pass',()=>{
  openModal('Сменить пароль',`<form id="modal-form"><div class="form-grid">${field('Текущий пароль *','old-password','','password','required autocomplete="current-password"')}${field('Новый пароль *','new-password','','password','required minlength="6" autocomplete="new-password"')}</div><p class="table-note">Новый пароль должен содержать не менее 6 символов.</p>${formActions('Изменить пароль')}</form>`);
  bindModalForm(()=>API.ChangePassword($('old-password').value,$('new-password').value));
 });
-function setTheme(theme){document.documentElement.dataset.theme=theme;try{localStorage.setItem('fixflow-theme',theme);}catch{}if(state.dashboard&&state.tab==='analytics')drawCharts(state.dashboard);}
-bind('theme-toggle',()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
-let theme='light';try{theme=localStorage.getItem('fixflow-theme')||'light';}catch{}setTheme(theme);
+bind('btn-settings', () => {
+ const dark = document.documentElement.dataset.theme === 'dark';
+ openModal('Настройка', `<button id="theme-toggle" type="button" data-theme-toggle aria-pressed="${dark}">Сменить тему</button><div class="form-actions"><button type="button" data-close>Закрыть</button></div>`);
+});
+
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll('[data-theme-toggle]').forEach(button => button.setAttribute('aria-pressed', String(theme === 'dark')));
+  try { localStorage.setItem('fixflow-theme', theme); } catch {}
+  if (state.dashboard && state.tab === 'analytics') drawCharts(state.dashboard);
+}
+
+document.addEventListener('click', event => {
+  if (event.target.closest('[data-theme-toggle]')) {
+    setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  }
+});
+
+let theme = 'light';
+try {
+  if (localStorage.getItem('fixflow-theme') === 'dark') theme = 'dark';
+} catch {}
+setTheme(theme);
 $('today').textContent=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
 $('date-from').value=`${new Date().getFullYear()}-01-01`;$('date-to').value=localDate();
