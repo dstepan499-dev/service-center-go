@@ -1,15 +1,77 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>fixflow · Сервисный центр</title><style>.hidden,[hidden]{display:none!important}</style><link rel="stylesheet" href="/src/style.css"></head>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ИС Сервисный центр</title><style>.hidden,[hidden]{display:none!important}</style><link rel="stylesheet" href="/src/style.css"></head>
 <body>
-<section id="auth-screen" class="auth-layout"><div class="auth-story"><div class="brand"><span class="brand-mark">f.</span> fixflow<span class="version">WORKSPACE / 1.0</span></div><div><span class="eyebrow">ПОРЯДОК В КАЖДОМ РЕМОНТЕ</span><h1>Хороший сервис<br>начинается<br><em>с деталей.</em></h1><p>Заказы, команда и склад — в одном пространстве.<br>Информационная система сервисного центра.</p><div class="story-tags"><span>01 Приём техники</span><span>02 Ремонт</span><span>03 Результат</span></div></div><small>Базы данных · АВТ-412 · Дружин С. В.</small></div><div class="auth-panel"><form id="login-form" class="auth-card" novalidate><span class="eyebrow">ДОБРО ПОЖАЛОВАТЬ</span><h2>Вход в систему</h2><p class="muted">Введите данные своей учётной записи</p><label>Логин<input id="username" autocomplete="username" placeholder="Например, director" required></label><label>Пароль<input id="password" type="password" autocomplete="current-password" placeholder="Введите пароль" required></label><div id="auth-error" class="error hidden" role="alert"></div><button class="primary wide" id="btn-login">Войти в рабочее пространство <span>→</span></button><details class="test-users"><summary>Тестовые учётные записи</summary><p>director / director123<br>manager / manager123<br>master / master123<br>warehouse / wh123<br>admin / admin123</p></details><small class="muted">Доступ к разделам определяется вашей ролью</small></form></div></section>
-<div id="main-screen" class="workspace hidden" hidden><aside class="sidebar"><div class="brand"><span class="brand-mark">f.</span> fixflow</div><div class="sidebar-caption">СЕРВИСНЫЙ ЦЕНТР</div><nav id="navigation"></nav><div class="sidebar-bottom"><span class="connection-dot"></span> Локальное рабочее место<small>Версия 1.0.0 · АВТ-412</small></div></aside><div class="main-column"><header class="topbar"><div><span class="muted">Рабочее пространство</span><strong>ИС Сервисный центр</strong></div><div class="header-actions"><button id="theme-toggle">◐ Тема</button><button id="btn-about">О программе</button><button id="btn-change-pass">Сменить пароль</button><div class="user-info"><strong id="user-name"></strong><span id="user-role" class="role-badge"></span></div><button id="btn-logout" class="quiet-danger">Выход ↗</button></div></header>
+<main id="auth-screen" class="auth-layout">
+  <button class="auth-theme-toggle" type="button" data-theme-toggle aria-pressed="false">Сменить тему</button>
+  <form id="login-form" class="auth-card" aria-labelledby="login-title" novalidate>
+    <header class="auth-heading">
+      <h1 id="login-title">ИС Сервисный центр</h1>
+      <p class="muted">Вход в систему</p>
+    </header>
+    <label>Логин<input id="username" autocomplete="username" required></label>
+    <label>Пароль<input id="password" type="password" autocomplete="current-password" required></label>
+    <div id="auth-error" class="error hidden" role="alert"></div>
+    <button class="primary" id="btn-login" type="submit">Войти</button>
+    <details class="test-users">
+      <summary>Тестовые учётные записи</summary>
+      <p>director / director123<br>manager / manager123<br>master / master123<br>warehouse / wh123<br>admin / admin123</p>
+    </details>
+  </form>
+</main>
+<div id="main-screen" class="workspace hidden" hidden>
+<header class="workspace-header">
+  <div class="topbar">
+    <div class="header-actions">
+      <div class="user-info"><strong id="user-name"></strong><span id="user-role" class="role-badge"></span></div>
+      <button id="btn-logout" class="quiet-danger" type="button">Выход ↗</button>
+    </div>
+  </div>
+  <nav id="navigation" class="section-nav" aria-label="Разделы системы">
+    <button class="nav-item" type="button" data-tab="orders">Заказы на ремонт</button>
+    <details class="nav-group" name="workspace-nav" id="directories-menu">
+      <summary class="nav-item">Справочники</summary>
+      <div class="nav-submenu">
+        <button class="nav-item" type="button" data-tab="clients">Клиенты</button>
+        <button class="nav-item" type="button" data-tab="items">Техника</button>
+        <button class="nav-item" type="button" data-tab="suppliers">Поставщики</button>
+      </div>
+    </details>
+    <button class="nav-item" type="button" data-tab="parts">Склад запчастей</button>
+    <button class="nav-item" type="button" data-tab="documents">Документы</button>
+    <button class="nav-item" type="button" data-tab="analytics">Аналитика</button>
+    <details class="nav-group" name="workspace-nav">
+      <summary class="nav-item">Справка</summary>
+      <div class="nav-submenu">
+        <button class="nav-item" type="button" data-tab="help">Руководство пользователя</button>
+        <button class="nav-item" id="btn-about" type="button">О программе</button>
+      </div>
+    </details>
+    <details class="nav-group" name="workspace-nav">
+      <summary class="nav-item">Разное</summary>
+      <div class="nav-submenu">
+        <button class="nav-item" id="btn-settings" type="button">Настройка</button>
+        <button class="nav-item" id="btn-change-pass" type="button">Сменить пароль</button>
+      </div>
+    </details>
+  </nav>
+</header>
 <main class="content"><div class="page-heading"><div><span class="eyebrow">ОПЕРАЦИОННАЯ РАБОТА</span><h1 id="page-title">Заказы на ремонт</h1><p id="page-description" class="muted"></p></div><span class="today" id="today"></span></div>
 <section id="view-orders" class="view hidden" hidden><div class="toolbar"><div><button class="primary" id="add-order">＋ Новый заказ</button><button id="refresh-orders">↻ Обновить</button></div><input id="order-search" type="search" placeholder="Поиск по заказам, клиентам, технике…" aria-label="Поиск заказов"></div><div id="orders-summary" class="summary-strip"></div><div class="table-card"><table id="orders-table"><thead></thead><tbody></tbody></table></div><p class="table-note">Выданные заказы защищены от изменения и удаления.</p></section>
 <section id="view-parts" class="view hidden" hidden><div class="toolbar"><div><button class="primary" id="add-part">＋ Добавить деталь</button><button id="refresh-parts">↻ Обновить</button></div><input id="part-search" type="search" placeholder="Артикул, название, поставщик…" aria-label="Поиск запчастей"></div><div class="table-card"><table id="parts-table"><thead></thead><tbody></tbody></table></div></section>
-<section id="view-directory" class="view hidden" hidden><div class="toolbar"><button id="refresh-directory">↻ Обновить</button><input id="directory-search" type="search" placeholder="Поиск в справочнике…" aria-label="Поиск в справочнике"></div><div class="table-card"><table id="directory-table"></table></div><p class="table-note">Справочные данные из PostgreSQL. Связанные названия отображаются вместо внешних ключей.</p></section>
+<section id="view-directory" class="view hidden" hidden>
+  <div class="toolbar">
+    <div>
+      <button class="primary" id="add-directory-record" type="button">Добавить</button>
+      <button class="primary hidden" id="add-legal-client" type="button" hidden>Добавить организацию</button>
+      <button id="refresh-directory" type="button">↻ Обновить</button>
+    </div>
+    <input id="directory-search" type="search" placeholder="Поиск в справочнике…" aria-label="Поиск в справочнике">
+  </div>
+  <div class="table-card"><table id="directory-table"></table></div>
+</section>
 <section id="view-documents" class="view hidden" hidden><div class="panel"><div class="panel-title"><h2>Конструктор отчётов</h2><span class="pill">SELECT · READ ONLY</span></div><label>Готовый отчёт<select id="report-preset"></select></label><label>SQL-запрос<textarea id="sql-editor" rows="9" spellcheck="false" placeholder="SELECT ..."></textarea></label><div class="toolbar"><button class="primary" id="run-sql">▷ Выполнить запрос</button><button id="export-csv" disabled>↓ Экспорт в CSV</button></div><p class="muted">Только чтение · до 1000 строк · тайм-аут 5 секунд · таблица учётных записей недоступна</p><div id="sql-error" class="error hidden" role="alert"></div></div><div class="result-heading"><h2>Результат запроса</h2><span id="result-count" class="muted">Запрос ещё не выполнен</span></div><div class="table-card"><table id="report-table"></table></div></section>
 <section id="view-analytics" class="view hidden" hidden><div class="toolbar panel filters"><label>С<input id="date-from" type="date" required></label><label>По<input id="date-to" type="date" required></label><button class="primary" id="apply-dates">Применить</button><button id="refresh-analytics">↻ Обновить данные</button><span id="analytics-updated" class="muted"></span></div><p class="table-note">Период — по дате приёма. Выручка — сумма выданных заказов. Гарантийный брак — доля выданных заказов с отметкой брака.</p><div id="analytics-error" class="error hidden" role="alert"></div><div class="kpi-grid" id="kpi-grid"></div><div class="chart-grid"><article class="panel chart-wide"><div class="panel-title"><div><span class="eyebrow">ФИНАНСЫ</span><h2>Динамика выручки</h2></div><button data-export-chart="monthly">↓ PNG</button></div><div class="chart-wrap"><canvas id="chart-monthly" aria-label="Выручка по месяцам" role="img"></canvas></div></article><article class="panel"><div class="panel-title"><h2>Статусы заказов</h2><button data-export-chart="statuses">↓ PNG</button></div><div class="chart-wrap"><canvas id="chart-statuses" aria-label="Распределение статусов" role="img"></canvas></div></article><article class="panel"><div class="panel-title"><h2>Топ-5 запчастей</h2><button data-export-chart="parts">↓ PNG</button></div><div class="chart-wrap"><canvas id="chart-parts" aria-label="Востребованные запчасти" role="img"></canvas></div></article></div></section>
 <section id="view-help" class="view hidden" hidden><div class="panel guide"><span class="eyebrow">БЫСТРЫЙ СТАРТ</span><h2>От приёма до выдачи</h2><ol><li><h3>Войдите под своей ролью</h3><p>Меню показывает доступные разделы. Директор и администратор имеют полный доступ.</p></li><li><h3>Оформите заказ</h3><p>Менеджер выбирает технику, физлицо или организацию, клиента и мастера. Проверьте дату, стоимость и гарантию.</p></li><li><h3>Проведите дефектовку</h3><p>Мастер открывает назначенный заказ через «Изменить», отмечает дефекты и добавляет необходимые детали с количеством.</p></li><li><h3>Завершите ремонт и выдайте технику</h3><p>Мастер устанавливает статус «Готов». Менеджер оформляет выдачу. БД списывает детали; при недостаточном остатке операция отменяется. Выданный заказ больше не редактируется.</p></li><li><h3>Управляйте складом</h3><p>Кладовщик добавляет и редактирует карточки деталей, контролирует остатки и сведения о поставщиках.</p></li><li><h3>Сформируйте отчёт</h3><p>Выберите готовый SELECT или введите свой. Выполните запрос и сохраните CSV. В аналитике выберите период и экспортируйте графики в PNG.</p></li></ol></div></section>
-</main><footer>fixflow · Информационная система сервисного центра<span>Базы данных / 2026</span></footer></div></div>
-<div id="modal-root" class="modal-backdrop hidden" hidden><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title"><header class="modal-header"><div><span class="eyebrow">FIXFLOW / WORKSPACE</span><h2 id="modal-title"></h2></div><button id="close-modal" aria-label="Закрыть">✕</button></header><div id="modal-body" class="modal-body"></div></section></div><div id="toast" class="toast hidden" role="status" aria-live="polite"></div><script type="module" src="/src/main.js"></script>
+</main><footer>Базы данных · АВТ-412<span>Версия 1.0.0 · 2026</span></footer></div>
+<div id="modal-root" class="modal-backdrop hidden" hidden><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title"><header class="modal-header"><h2 id="modal-title"></h2><button id="close-modal" aria-label="Закрыть">✕</button></header><div id="modal-body" class="modal-body"></div></section></div><div id="toast" class="toast hidden" role="status" aria-live="polite"></div><script type="module" src="/src/main.js"></script>
 </body></html>

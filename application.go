@@ -324,26 +324,62 @@ func (a *App) GetSuppliersLookup() ([]models.LookupItem, error) {
 	}
 	return a.partRepo.GetSuppliersLookup()
 }
-func (a *App) GetDirectory(name string) (repository.TableResult, error) {
-	queries := map[string]string{
-		"clients":   `SELECT 'Физлицо' AS "Тип",concat_ws(' ',surname,first_name,patronymic) AS "Клиент",phone AS "Телефон" FROM individuals UNION ALL SELECT 'Организация',name,phone FROM legal_entities ORDER BY 2`,
-		"items":     `SELECT i.id AS "ID",t.name AS "Тип",b.name AS "Марка",i.serial_number AS "Серийный номер",i.operation_months AS "Эксплуатация, мес." FROM items i JOIN item_types t ON t.id=i.item_type_id JOIN brands b ON b.id=i.brand_id ORDER BY i.id`,
-		"suppliers": `SELECT s.name AS "Поставщик",s.sales_phone AS "Телефон",s.inn AS "ИНН",c.name AS "Город" FROM suppliers s JOIN cities c ON c.id=s.city_id ORDER BY s.name`,
+func (a *App) allowDirectory(name string) error {
+	switch name {
+	case "clients", "individual", "legal", "items":
+		_, err := a.allowed("director", "admin", "manager")
+		return err
+	case "suppliers":
+		_, err := a.allowed("director", "admin", "warehouse")
+		return err
+	default:
+		return errors.New("неизвестный справочник")
 	}
-	roles := []string{"director", "admin", "manager"}
-	if name == "suppliers" {
-		roles = []string{"director", "admin", "warehouse"}
+}
+
+func (a *App) GetDirectory(name string) (repository.DirectoryTable, error) {
+	if err := a.allowDirectory(name); err != nil {
+		return repository.DirectoryTable{}, err
 	}
-	if _, e := a.allowed(roles...); e != nil {
-		return repository.TableResult{}, e
+	ctx, cancel := a.queryContext()
+	defer cancel()
+	return repository.ReadDirectory(ctx, a.db, name)
+}
+
+func (a *App) GetDirectoryLookups(name string) (map[string][]models.LookupItem, error) {
+	if err := a.allowDirectory(name); err != nil {
+		return nil, err
 	}
-	q, ok := queries[name]
-	if !ok {
-		return repository.TableResult{}, errors.New("неизвестный справочник")
+	ctx, cancel := a.queryContext()
+	defer cancel()
+	return repository.DirectoryLookups(ctx, a.db, name)
+}
+
+func (a *App) GetDirectoryRecord(kind string, id int) (models.DirectoryRecord, error) {
+	if err := a.allowDirectory(kind); err != nil {
+		return models.DirectoryRecord{}, err
 	}
-	ctx, c := a.queryContext()
-	defer c()
-	return repository.ReadTable(ctx, a.db, q)
+	ctx, cancel := a.queryContext()
+	defer cancel()
+	return repository.ReadDirectoryRecord(ctx, a.db, kind, id)
+}
+
+func (a *App) SaveDirectoryRecord(record models.DirectoryRecord) ActionResult {
+	if err := a.allowDirectory(record.Kind); err != nil {
+		return result(err, "")
+	}
+	ctx, cancel := a.queryContext()
+	defer cancel()
+	return result(repository.SaveDirectoryRecord(ctx, a.db, record), "Запись сохранена")
+}
+
+func (a *App) DeleteDirectoryRecord(kind string, id int) ActionResult {
+	if err := a.allowDirectory(kind); err != nil {
+		return result(err, "")
+	}
+	ctx, cancel := a.queryContext()
+	defer cancel()
+	return result(repository.DeleteDirectoryRecord(ctx, a.db, kind, id), "Запись удалена")
 }
 func (a *App) ExecuteSQL(q string) (repository.TableResult, error) {
 	if _, e := a.allowed("director", "admin"); e != nil {
@@ -371,7 +407,7 @@ func (a *App) ExportCSV(t repository.TableResult) ActionResult {
 	if len(t.Rows) > 1000 || len(t.Columns) > 200 {
 		return result(errors.New("слишком большой отчёт"), "")
 	}
-	path, e := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{DefaultFilename: "fixflow-report.csv", Filters: []runtime.FileFilter{{DisplayName: "CSV", Pattern: "*.csv"}}})
+	path, e := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{DefaultFilename: "report.csv", Filters: []runtime.FileFilter{{DisplayName: "CSV", Pattern: "*.csv"}}})
 	if e != nil || path == "" {
 		return result(e, "Сохранение отменено")
 	}
@@ -414,7 +450,7 @@ func (a *App) ExportChart(data string) ActionResult {
 	if len(raw) < 8 || string(raw[:8]) != "\x89PNG\r\n\x1a\n" {
 		return result(errors.New("неверный PNG"), "")
 	}
-	path, e := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{DefaultFilename: "fixflow-chart.png", Filters: []runtime.FileFilter{{DisplayName: "PNG", Pattern: "*.png"}}})
+	path, e := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{DefaultFilename: "chart.png", Filters: []runtime.FileFilter{{DisplayName: "PNG", Pattern: "*.png"}}})
 	if e != nil || path == "" {
 		return result(e, "Сохранение отменено")
 	}

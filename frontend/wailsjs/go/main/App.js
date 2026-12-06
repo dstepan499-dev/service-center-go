@@ -14,6 +14,10 @@ export function CreateSparePart(arg1) {
   return window['go']['main']['App']['CreateSparePart'](arg1);
 }
 
+export function DeleteDirectoryRecord(arg1, arg2) {
+  return window['go']['main']['App']['DeleteDirectoryRecord'](arg1, arg2);
+}
+
 export function DeleteOrder(arg1) {
   return window['go']['main']['App']['DeleteOrder'](arg1);
 }
@@ -48,6 +52,14 @@ export function GetCurrentUser() {
 
 export function GetDirectory(arg1) {
   return window['go']['main']['App']['GetDirectory'](arg1);
+}
+
+export function GetDirectoryLookups(arg1) {
+  return window['go']['main']['App']['GetDirectoryLookups'](arg1);
+}
+
+export function GetDirectoryRecord(arg1, arg2) {
+  return window['go']['main']['App']['GetDirectoryRecord'](arg1, arg2);
 }
 
 export function GetFaultsLookup() {
@@ -88,6 +100,10 @@ export function Login(arg1, arg2) {
 
 export function Logout() {
   return window['go']['main']['App']['Logout']();
+}
+
+export function SaveDirectoryRecord(arg1) {
+  return window['go']['main']['App']['SaveDirectoryRecord'](arg1);
 }
 
 export function UpdateOrder(arg1) {
