@@ -55,8 +55,8 @@
     </details>
   </nav>
 </header>
-<main class="content"><div class="page-heading"><div><span class="eyebrow" data-i18n>ОПЕРАЦИОННАЯ РАБОТА</span><h1 id="page-title">Заказы на ремонт</h1><p id="page-description" class="muted"></p></div><span class="today" id="today"></span></div>
-<section id="view-orders" class="view hidden" hidden><div class="toolbar"><div><button class="primary" id="add-order" data-i18n>＋ Новый заказ</button><button id="refresh-orders" data-i18n>↻ Обновить</button></div><input id="order-search" type="search" placeholder="Поиск по заказам, клиентам, технике…" aria-label="Поиск заказов" data-i18n-attrs="placeholder aria-label"></div><div id="orders-summary" class="summary-strip"></div><div class="table-card"><table id="orders-table"><thead></thead><tbody></tbody></table></div><p class="table-note" data-i18n>Выданные заказы защищены от изменения и удаления.</p></section>
+<main class="content"><div class="page-heading"><div><h1 id="page-title">Заказы на ремонт</h1><p id="page-description" class="muted"></p></div><span class="today" id="today"></span></div>
+<section id="view-orders" class="view hidden" hidden><div class="toolbar"><div><button class="primary" id="add-order" data-i18n>＋ Новый заказ</button><button id="refresh-orders" data-i18n>↻ Обновить</button></div><input id="order-search" type="search" placeholder="Поиск по заказам, клиентам, технике…" aria-label="Поиск заказов" data-i18n-attrs="placeholder aria-label"></div><div id="orders-summary" class="summary-strip"></div><div class="table-card"><table id="orders-table"><thead></thead><tbody></tbody></table></div></section>
 <section id="view-parts" class="view hidden" hidden><div class="toolbar"><div><button class="primary" id="add-part" data-i18n>＋ Добавить деталь</button><button id="refresh-parts" data-i18n>↻ Обновить</button></div><input id="part-search" type="search" placeholder="Артикул, название, поставщик…" aria-label="Поиск запчастей" data-i18n-attrs="placeholder aria-label"></div><div class="table-card"><table id="parts-table"><thead></thead><tbody></tbody></table></div></section>
 <section id="view-directory" class="view hidden" hidden>
   <div class="toolbar">
@@ -71,8 +71,62 @@
 </section>
 <section id="view-documents" class="view hidden" hidden><div class="panel"><div class="panel-title"><h2 data-i18n>Конструктор отчётов</h2><span class="pill">SELECT · READ ONLY</span></div><label><span data-i18n>Готовый отчёт</span><select id="report-preset"></select></label><label><span data-i18n>SQL-запрос</span><textarea id="sql-editor" rows="9" spellcheck="false" placeholder="SELECT ..."></textarea></label><div class="toolbar"><button class="primary" id="run-sql" data-i18n>▷ Выполнить запрос</button><button id="export-csv" disabled data-i18n>↓ Экспорт в CSV</button></div><p class="muted" data-i18n>Только чтение · до 1000 строк · тайм-аут 5 секунд · таблица учётных записей недоступна</p><div id="sql-error" class="error hidden" role="alert"></div></div><div class="result-heading"><h2 data-i18n>Результат запроса</h2><span id="result-count" class="muted">Запрос ещё не выполнен</span></div><div class="table-card"><table id="report-table"></table></div></section>
 <section id="view-analytics" class="view hidden" hidden><div class="toolbar panel filters"><label><span data-i18n>С</span><input id="date-from" type="date" required></label><label><span data-i18n>По</span><input id="date-to" type="date" required></label><button class="primary" id="apply-dates" data-i18n>Применить</button><button id="refresh-analytics" data-i18n>↻ Обновить данные</button><span id="analytics-updated" class="muted"></span></div><p class="table-note" data-i18n>Период — по дате приёма. Выручка — сумма выданных заказов. Гарантийный брак — доля выданных заказов с отметкой брака.</p><div id="analytics-error" class="error hidden" role="alert"></div><div class="kpi-grid" id="kpi-grid"></div><div class="chart-grid"><article class="panel chart-wide"><div class="panel-title"><div><span class="eyebrow" data-i18n>ФИНАНСЫ</span><h2 data-i18n>Динамика выручки</h2></div><button data-export-chart="monthly">↓ PNG</button></div><div class="chart-wrap"><canvas id="chart-monthly" aria-label="Выручка по месяцам" role="img" data-i18n-attrs="aria-label"></canvas></div></article><article class="panel"><div class="panel-title"><h2 data-i18n>Статусы заказов</h2><button data-export-chart="statuses">↓ PNG</button></div><div class="chart-wrap"><canvas id="chart-statuses" aria-label="Распределение статусов" role="img" data-i18n-attrs="aria-label"></canvas></div></article><article class="panel"><div class="panel-title"><h2 data-i18n>Топ-5 запчастей</h2><button data-export-chart="parts">↓ PNG</button></div><div class="chart-wrap"><canvas id="chart-parts" aria-label="Востребованные запчасти" role="img" data-i18n-attrs="aria-label"></canvas></div></article></div></section>
-<section id="view-help" class="view hidden" hidden><div class="panel guide"><span class="eyebrow" data-i18n>БЫСТРЫЙ СТАРТ</span><h2 data-i18n>От приёма до выдачи</h2><ol><li><h3 data-i18n>Войдите под своей ролью</h3><p data-i18n>Меню показывает доступные разделы. Директор и администратор имеют полный доступ.</p></li><li><h3 data-i18n>Оформите заказ</h3><p data-i18n>Менеджер выбирает технику, физлицо или организацию, клиента и мастера. Проверьте дату, стоимость и гарантию.</p></li><li><h3 data-i18n>Проведите дефектовку</h3><p data-i18n>Мастер открывает назначенный заказ через «Изменить», отмечает дефекты и добавляет необходимые детали с количеством.</p></li><li><h3 data-i18n>Завершите ремонт и выдайте технику</h3><p data-i18n>Мастер устанавливает статус «Готов». Менеджер оформляет выдачу. БД списывает детали; при недостаточном остатке операция отменяется. Выданный заказ больше не редактируется.</p></li><li><h3 data-i18n>Управляйте складом</h3><p data-i18n>Кладовщик добавляет и редактирует карточки деталей, контролирует остатки и сведения о поставщиках.</p></li><li><h3 data-i18n>Сформируйте отчёт</h3><p data-i18n>Выберите готовый SELECT или введите свой. Выполните запрос и сохраните CSV. В аналитике выберите период и экспортируйте графики в PNG.</p></li></ol></div></section>
-</main><footer><div data-i18n>Базы данных · АВТ-412</div><span data-i18n>Версия 1.0.0 · 2026</span></footer></div>
+<section id="view-help" class="view hidden" hidden>
+  <div class="panel guide">
+    <ol>
+      <li>
+        <h3 data-i18n>Войдите под своей ролью</h3>
+        <p data-i18n>Меню показывает доступные разделы. Директор и администратор имеют полный доступ.</p>
+        <button class="guide-shot" type="button" title="Увеличить скриншот" data-i18n-attrs="title">
+          <img src="/src/assets/guide/01-login.png" width="1331" height="772" alt="Вход в систему" data-i18n-attrs="alt" loading="lazy">
+        </button>
+      </li>
+      <li>
+        <h3 data-i18n>Оформите заказ</h3>
+        <p data-i18n>Менеджер выбирает технику, физлицо или организацию, клиента и мастера. Проверьте дату, стоимость и гарантию.</p>
+        <button class="guide-shot guide-shot-dialog" type="button" title="Увеличить скриншот" data-i18n-attrs="title">
+          <img src="/src/assets/guide/02-new-order.png" width="787" height="1011" alt="Новый заказ" data-i18n-attrs="alt" loading="lazy">
+        </button>
+      </li>
+      <li>
+        <h3 data-i18n>Проведите дефектовку</h3>
+        <p data-i18n>Мастер открывает назначенный заказ через «Изменить», отмечает дефекты и добавляет необходимые детали с количеством.</p>
+        <button class="guide-shot guide-shot-dialog" type="button" title="Увеличить скриншот" data-i18n-attrs="title">
+          <img src="/src/assets/guide/03-diagnostics.png" width="764" height="1002" alt="Выявленные дефекты" data-i18n-attrs="alt" loading="lazy">
+        </button>
+      </li>
+      <li>
+        <h3 data-i18n>Завершите ремонт и выдайте технику</h3>
+        <p data-i18n>Мастер устанавливает статус «Готов». Менеджер оформляет выдачу. БД списывает детали; при недостаточном остатке операция отменяется. Выданный заказ больше не редактируется.</p>
+        <button class="guide-shot" type="button" data-guide-crop="issue" title="Увеличить скриншот" data-i18n-attrs="title">
+          <img src="/src/assets/guide/04-issue-order.png" width="2558" height="1356" alt="Выдача заказа" data-i18n-attrs="alt" loading="lazy">
+        </button>
+      </li>
+      <li>
+        <h3 data-i18n>Управляйте складом</h3>
+        <p data-i18n>Кладовщик добавляет и редактирует карточки деталей, контролирует остатки и сведения о поставщиках.</p>
+        <button class="guide-shot" type="button" data-guide-crop="stock" title="Увеличить скриншот" data-i18n-attrs="title">
+          <img src="/src/assets/guide/05-inventory.png" width="2555" height="1342" alt="Склад запчастей" data-i18n-attrs="alt" loading="lazy">
+        </button>
+      </li>
+      <li>
+        <h3 data-i18n>Сформируйте отчёт</h3>
+        <p data-i18n>Выберите готовый SELECT или введите свой. Выполните запрос и сохраните CSV.</p>
+        <button class="guide-shot" type="button" title="Увеличить скриншот" data-i18n-attrs="title">
+          <img src="/src/assets/guide/06-report.png" width="2515" height="842" alt="Результат запроса" data-i18n-attrs="alt" loading="lazy">
+        </button>
+      </li>
+      <li>
+        <h3 data-i18n>Просмотрите аналитику</h3>
+        <p data-i18n>Выберите период и экспортируйте графики в PNG.</p>
+        <button class="guide-shot" type="button" title="Увеличить скриншот" data-i18n-attrs="title">
+          <img src="/src/assets/guide/07-analytics.png" width="2506" height="1215" alt="Аналитика" data-i18n-attrs="alt" loading="lazy">
+        </button>
+      </li>
+    </ol>
+  </div>
+</section>
+</main></div>
 <template id="settings-content">
   <div class="settings-actions">
     <button id="theme-toggle" type="button" data-theme-toggle aria-pressed="false" data-i18n>Сменить тему</button>

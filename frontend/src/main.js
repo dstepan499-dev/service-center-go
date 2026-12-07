@@ -19,7 +19,7 @@ const sections = {
  suppliers:['Поставщики','Контакты партнёров сервисного центра'],
  documents:['Документы','SQL-отчёты и экспорт данных'],
  analytics:['Аналитика','Показатели работы сервисного центра'],
- help:['Руководство пользователя','Краткая инструкция по работе с системой'],
+ help:['Руководство пользователя'],
 };
 const directorySections = ['clients', 'items', 'suppliers'];
 const permissions = {
@@ -46,10 +46,11 @@ function isAdmin() { return ['director','admin'].includes(state.user?.role); }
 function canManageParts() { return ['director','admin','warehouse'].includes(state.user?.role); }
 
 // Single modal host prevents overlapping dialogs; keyboard focus stays inside it.
+const modalFocusSelector = 'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]';
 let lastFocus, modalBusy=false;
 function openModal(title, html) {
  lastFocus=document.activeElement; $('modal-title').textContent=t(title); $('modal-body').innerHTML=html;
- show($('modal-root'),true); $('main-screen').inert=true; requestAnimationFrame(()=>$('modal-body').querySelector('input:not(:disabled),select:not(:disabled),button,textarea')?.focus());
+ show($('modal-root'),true); $('main-screen').inert=true; requestAnimationFrame(()=>$('modal-body').querySelector(modalFocusSelector)?.focus());
  $('modal-body').querySelectorAll('[data-close]').forEach((button)=>button.addEventListener('click',closeModal));
 }
 function closeModal() { if(modalBusy)return; show($('modal-root'),false); $('main-screen').inert=false; $('modal-body').replaceChildren(); lastFocus?.focus(); }
@@ -59,13 +60,22 @@ document.addEventListener('keydown',(event)=>{
  if($('modal-root').hidden)return;
  if(event.key==='Escape'){event.preventDefault();closeModal();}
  if(event.key==='Tab'){
-  const items=[...$('modal-root').querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)')].filter(el=>el.getClientRects().length);
+  const items=[...$('modal-root').querySelectorAll(modalFocusSelector)].filter(el=>el.getClientRects().length);
   if(!items.length){event.preventDefault();return;}
   const first=items[0],last=items.at(-1);
   if(event.shiftKey && document.activeElement===first){event.preventDefault();last.focus();}
   else if(!event.shiftKey && document.activeElement===last){event.preventDefault();first.focus();}
  }
 });
+$('view-help').addEventListener('click', event => {
+ const shot = event.target.closest('.guide-shot');
+ if (!shot) return;
+ const image = shot.querySelector('img');
+ const crop = shot.dataset.guideCrop;
+ const frame = crop ? ` data-guide-crop="${escapeHTML(crop)}"` : '';
+ openModal(image.alt, `<div class="guide-preview" tabindex="0"><div class="guide-shot guide-shot-original"${frame}><img src="${escapeHTML(image.currentSrc || image.src)}" alt="${escapeHTML(image.alt)}"></div></div>`);
+});
+
 function formActions(label='Сохранить') { return `<div id="form-error" class="error hidden" role="alert"></div><div class="form-actions"><button type="button" data-close>${t("Отмена")}</button><button type="submit" class="primary">${t(label)}</button></div>`; }
 function bindModalForm(action) {
  $('modal-form').addEventListener('submit',async(event)=>{
@@ -147,7 +157,9 @@ function sectionTitle(key) {
 
 function renderPageHeading(key) {
  $('page-title').textContent = sectionTitle(key);
- $('page-description').textContent = t(sections[key][1]);
+ const description = sections[key][1];
+ $('page-description').textContent = t(description);
+ show($('page-description'), Boolean(description));
 }
 
 async function navigate(key) {
@@ -284,7 +296,8 @@ const organizationFields = {
 };
 const directoryForms = {
  individual: {
-  title: 'Физическое лицо', add: 'Добавить физлицо', fields: {
+  title: 'Физическое лицо', add: 'Добавить физлицо',
+  fields: {
    surname: ['Фамилия', 'text', 'required maxlength="100"'],
    first_name: ['Имя', 'text', 'required maxlength="100"'],
    patronymic: ['Отчество', 'text', 'maxlength="100"'],
@@ -293,9 +306,13 @@ const directoryForms = {
    apartment_number: ['Квартира', 'text', 'maxlength="15"'],
   },
  },
- legal: {title: 'Организация', add: 'Добавить организацию', fields: organizationFields},
+ legal: {
+  title: 'Организация', add: 'Добавить организацию',
+  fields: organizationFields,
+ },
  items: {
-  title: 'Техника', add: 'Добавить технику', fields: {
+  title: 'Техника', add: 'Добавить технику',
+  fields: {
    item_type_id: ['Тип техники', 'select'],
    brand_id: ['Марка', 'select'],
    serial_number: ['Серийный номер', 'text', 'required maxlength="100"'],
@@ -303,8 +320,63 @@ const directoryForms = {
    photo_path: ['Путь к фото', 'text', 'maxlength="255"'],
   },
  },
- suppliers: {title: 'Поставщик', add: 'Добавить поставщика', fields: organizationFields},
+ suppliers: {
+  title: 'Поставщик', add: 'Добавить поставщика',
+  fields: organizationFields,
+ },
 };
+
+function randomDemoDigits(length) {
+ return Array.from(crypto.getRandomValues(new Uint8Array(length)), byte => byte % 10).join('');
+}
+
+function demoLookupID(items, preferredName) {
+ if (!items?.length) return undefined;
+ const preferred = items.find(item => item.name === preferredName);
+ return (preferred ?? items[Math.floor(Math.random() * items.length)]).id;
+}
+
+function directoryDefaults(kind, lookups) {
+ if (kind === 'items') {
+  return {
+   item_type_id: demoLookupID(lookups.item_type_id, 'Телевизор'),
+   brand_id: demoLookupID(lookups.brand_id, 'Samsung'),
+   serial_number: `DEMO-${randomDemoDigits(16)}`,
+   operation_months: 0,
+   photo_path: 'photos/demo-equipment.jpg',
+  };
+ }
+
+ const address = {
+  phone: `+7000${randomDemoDigits(7)}`,
+  city_id: demoLookupID(lookups.city_id),
+  street_id: demoLookupID(lookups.street_id),
+  house_number: String(1 + Math.floor(Math.random() * 100)),
+ };
+ if (kind === 'individual') {
+  return {
+   ...address, surname: 'Иванов', first_name: 'Иван', patronymic: 'Иванович',
+   apartment_number: String(1 + Math.floor(Math.random() * 200)),
+  };
+ }
+
+ const code = randomDemoDigits(10);
+ const name = kind === 'suppliers' ? 'Пример поставщика' : 'Пример организации';
+ return {
+  ...address,
+  name: `ООО «${name} ${code}»`,
+  abbreviation: 'ООО',
+  ok_code: kind === 'suppliers' ? '46.43' : '95.22',
+  head_surname: 'Петров',
+  head_first_name: 'Алексей',
+  head_patronymic: 'Сергеевич',
+  inn: `00${code}`,
+  bank_id: demoLookupID(lookups.bank_id),
+  payment_account: `00000${randomDemoDigits(15)}`,
+  corr_account: `00001${randomDemoDigits(15)}`,
+ };
+}
+
 const directoryKind = tab => tab === 'clients' ? 'individual' : tab;
 let directoryRequest = 0;
 
@@ -348,11 +420,12 @@ async function editDirectoryRecord(kind, id = 0) {
  const tab = state.tab;
  const generation = state.generation;
  const definition = directoryForms[kind];
- const [lookups, record] = await Promise.all([
+ const [lookups, saved] = await Promise.all([
   API.GetDirectoryLookups(tab),
-  id ? API.GetDirectoryRecord(kind, id) : {operation_months: 0},
+  id ? API.GetDirectoryRecord(kind, id) : null,
  ]);
  if (generation !== state.generation || tab !== state.tab) return;
+ const record = id ? saved : directoryDefaults(kind, lookups);
  const fields = Object.entries(definition.fields);
  const inputs = fields.map(([key, [label, type, attrs]]) => type === 'select'
   ? `<label>${t(label)}<select id="dir-${key}" required><option value="">${t("Выберите значение")}</option>${options(lookups[key], record[key])}</select></label>`
