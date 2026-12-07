@@ -60,12 +60,10 @@ func (a *App) startup(ctx context.Context) {
 		log.Print(err)
 		return
 	}
-	// A separate login is the security boundary: SET ROLE/RESET ROLE cannot
-	// restore the application's privileged connection identity.
-	pc.User = "fixflow_report"
+	pc.User = "service_center_report"
 	pc.Password = os.Getenv("REPORT_DB_PASSWORD")
 	if pc.Password == "" {
-		pc.Password = "fixflow_local_reports_2026"
+		pc.Password = "service_center_local_reports_2026"
 	}
 	pc.DefaultQueryExecMode = pgx.QueryExecModeExec
 	pc.RuntimeParams["default_transaction_read_only"] = "on"

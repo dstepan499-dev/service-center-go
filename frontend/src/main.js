@@ -45,7 +45,6 @@ function requireSuccess(response) { if(!response?.success)throw new Error(respon
 function isAdmin() { return ['director','admin'].includes(state.user?.role); }
 function canManageParts() { return ['director','admin','warehouse'].includes(state.user?.role); }
 
-// Single modal host prevents overlapping dialogs; keyboard focus stays inside it.
 const modalFocusSelector = 'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]';
 let lastFocus, modalBusy=false;
 function openModal(title, html) {
@@ -241,7 +240,15 @@ async function editOrder(order=null) {
 }
 bind('add-order',()=>busy($('add-order'),()=>editOrder()));
 async function editPart(part=null) {
- const suppliers=await API.GetSuppliersLookup();const p=part||{stockQuantity:0,purchasePrice:0,retailPrice:0};
+ const suppliers = await API.GetSuppliersLookup() ?? [];
+ const p = part ?? {
+  article: `DEMO-${randomDemoDigits(16)}`,
+  name: t('Демонстрационная деталь'),
+  stockQuantity: 10,
+  purchasePrice: 500,
+  retailPrice: 750,
+  supplierId: suppliers[0]?.id,
+ };
  openModal(part?'Редактирование детали':'Новая деталь',`<form id="modal-form"><div class="form-grid">${field('Артикул *','p-article',p.article,'text','required maxlength="50"')}${field('Наименование *','p-name',p.name,'text','required maxlength="150"')}${field('Остаток *','p-stock',p.stockQuantity,'number','required min="0" max="2147483647" step="1"')}${field('Закупочная цена, ₽ *','p-purchase',p.purchasePrice,'number','required min="0" max="99999999.99" step="0.01"')}${field('Розничная цена, ₽ *','p-retail',p.retailPrice,'number','required min="0" max="99999999.99" step="0.01"')}<label>${t("Поставщик *")}<select id="p-supplier" required>${options(suppliers,p.supplierId)}</select></label></div>${formActions()}</form>`);
  bindModalForm(async()=>{const dto={id:part?.id||0,article:$('p-article').value.trim(),name:$('p-name').value.trim(),stockQuantity:Number($('p-stock').value),purchasePrice:Number($('p-purchase').value),retailPrice:Number($('p-retail').value),supplierId:Number($('p-supplier').value)};const response=await(part?API.UpdateSparePart(dto):API.CreateSparePart(dto));if(response.success)await loadParts();return response;});
 }
@@ -642,7 +649,7 @@ function applyLanguage(language) {
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   document.querySelectorAll('[data-theme-toggle]').forEach(button => button.setAttribute('aria-pressed', String(theme === 'dark')));
-  try { localStorage.setItem('fixflow-theme', theme); } catch {}
+  try { localStorage.setItem('service-center-theme', theme); } catch {}
   if (state.dashboard && state.tab === 'analytics') drawCharts(state.dashboard);
 }
 
@@ -654,7 +661,7 @@ document.addEventListener('click', event => {
 
 let theme = 'light';
 try {
-  if (localStorage.getItem('fixflow-theme') === 'dark') theme = 'dark';
+  if (localStorage.getItem('service-center-theme') === 'dark') theme = 'dark';
 } catch {}
 setTheme(theme);
 applyLanguage(currentLanguage());

@@ -34,7 +34,6 @@ var directoryLists = map[string]string{
 		FROM suppliers s JOIN cities c ON c.id=s.city_id ORDER BY s.name`,
 }
 
-// Only these fixed table and column names are used to build SQL identifiers.
 var directoryTables = map[string]string{
 	"individual": "individuals",
 	"legal":      "legal_entities",
@@ -142,8 +141,6 @@ func DeleteDirectoryRecord(ctx context.Context, db *sql.DB, kind string, id int)
 		return directoryWriteResult(outcome, err)
 	}
 
-	// Client references are polymorphic. Serialize deletion with order writes
-	// before checking both tables that store a client type and ID.
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err

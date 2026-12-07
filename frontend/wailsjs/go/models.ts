@@ -26,7 +26,6 @@ export namespace models {
 	    fullName: string;
 	    employeeId?: number;
 	    isActive: boolean;
-	    // Go type: time
 	    createdAt: any;
 	
 	    static createFrom(source: any = {}) {

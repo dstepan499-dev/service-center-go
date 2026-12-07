@@ -12,7 +12,7 @@ import (
 )
 
 func TestDirectoryIntegration(t *testing.T) {
-	if os.Getenv("FIXFLOW_INTEGRATION") != "1" {
+	if os.Getenv("SERVICE_CENTER_INTEGRATION") != "1" {
 		t.Skip("local database integration disabled")
 	}
 	app := NewApp()

@@ -30,10 +30,8 @@ func TestUnauthenticatedAccess(t *testing.T) {
 	}
 }
 
-// Set FIXFLOW_INTEGRATION=1 to validate against the existing local database.
-// Writes are limited to a uniquely named temporary order and are cleaned up.
 func TestIntegration(t *testing.T) {
-	if os.Getenv("FIXFLOW_INTEGRATION") != "1" {
+	if os.Getenv("SERVICE_CENTER_INTEGRATION") != "1" {
 		t.Skip("local database integration disabled")
 	}
 	a := NewApp()
@@ -95,7 +93,6 @@ func TestIntegration(t *testing.T) {
 		t.Fatal("multiple statements accepted")
 	}
 	for _, q := range []string{"SELECT set_config('role','postgres',false)", "SELECT set_config('session_authorization','postgres',false)", "SELECT set_config('default_transaction_read_only','off',false)"} {
-		// Changing read-only defaults must never grant table write permissions.
 		_, _ = a.ExecuteSQL(q)
 	}
 	if _, e := a.ExecuteSQL("SELECT password_hash FROM app_users"); e == nil {
@@ -124,11 +121,10 @@ func TestIntegration(t *testing.T) {
 	if e := repo.DeleteSafe(ctx, id); e != nil {
 		t.Fatal(e)
 	}
-	// Verify the report account is genuinely non-superuser, not SET ROLE on postgres.
 	db, e := sql.Open("pgx", func() string {
 		cfg := config.LoadConfig()
-		cfg.DBUser = "fixflow_report"
-		cfg.DBPassword = "fixflow_local_reports_2026"
+		cfg.DBUser = "service_center_report"
+		cfg.DBPassword = "service_center_local_reports_2026"
 		return cfg.DSN()
 	}())
 	if e != nil {

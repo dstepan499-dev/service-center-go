@@ -9,8 +9,6 @@ import (
 	"strings"
 )
 
-// LoadEnv loads the first available .env: working directory, then executable
-// directory. Existing environment variables (including empty ones) take priority.
 func LoadEnv() error {
 	executable, err := os.Executable()
 	if err != nil {
@@ -44,8 +42,6 @@ func loadEnvPaths(paths ...string) error {
 	return nil
 }
 
-// Supported syntax: KEY=value, optional export, single/double quotes, comments.
-// Values are literal: no variable interpolation, escapes or multiline values.
 func parseEnv(data string) (map[string]string, error) {
 	values := make(map[string]string)
 	scanner := bufio.NewScanner(strings.NewReader(strings.TrimPrefix(data, "\ufeff")))

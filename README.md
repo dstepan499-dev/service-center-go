@@ -1,4 +1,4 @@
-# fixflow — ИС «Сервисный центр»
+# ServiceCenter — ИС «Сервисный центр»
 
 Курсовой проект по дисциплине «Базы данных». Дружин Степан Вадимович, АВТ-412.
 Проверил: ассистент каф. АСУ Антонянц Е. Н. Версия 1.0.0.
@@ -23,17 +23,16 @@ Docker PostgreSQL 16 дополнительно опубликован на **12
 Copy-Item '.env.example' '.env'
 ```
 
-Для существующего тома БД однократно примените права отчётного пользователя
-(новая БД получает эту миграцию при инициализации автоматически):
+Для существующего тома БД примените миграцию, чтобы настроить роль `service_center_report`.
+Новая БД получает эту миграцию при инициализации автоматически.
 
 ```powershell
-docker compose cp 'D:\service-center-go\migrations\03_reporting_role.sql' postgres:/tmp/fixflow-report-role.sql
-docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d service_center_db -f /tmp/fixflow-report-role.sql
+docker compose cp 'D:\service-center-go\migrations\03_reporting_role.sql' postgres:/tmp/service-center-report-role.sql
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d service_center_db -f /tmp/service-center-report-role.sql
 wails dev
 ```
 
-Миграция 03 уже применена в текущем рабочем окружении. Не выполняйте `docker compose down -v`:
-эта команда удаляет том с данными.
+Не выполняйте `docker compose down -v`: эта команда удаляет том с данными.
 
 Wails устанавливает npm-зависимости, генерирует bindings и запускает Vite автоматически.
 Для обычного окружения без конфликта портов можно оставить порт 5432 (значение по умолчанию).
@@ -79,10 +78,10 @@ Wails устанавливает npm-зависимости, генерируе�
 Локальный `.env` исключён из Git; не публикуйте его и замените учебные пароли
 для реального развёртывания. PostgreSQL/Docker всё равно должен быть запущен.
 
-SQL-терминал использует отдельный LOGIN `fixflow_report` с SELECT-правами на прикладные таблицы,
+SQL-терминал использует отдельный LOGIN `service_center_report` с SELECT-правами на прикладные таблицы,
 без доступа к `app_users`. Каждый отчёт выполняется в read-only транзакции с тайм-аутом 5 секунд,
 вывод ограничен 1000 строками. Разрешён один SELECT, не CTE/DDL/DML.
-Локальный пароль отчётного пользователя: `fixflow_local_reports_2026`.
+Локальный пароль отчётного пользователя: `service_center_local_reports_2026`.
 Для развёртывания вне учебного компьютера измените его в БД и задайте `REPORT_DB_PASSWORD`.
 Тестовые пароли и SHA-256 оставлены по заданию; для промышленного применения нужен адаптивный хеш паролей.
 
@@ -107,13 +106,13 @@ go build ./...
 wails build
 ```
 
-Результат сборки: `D:\service-center-go\build\bin\fixflow.exe`.
+Результат сборки: `D:\service-center-go\build\bin\ServiceCenter.exe`.
 Для интеграционных тестов с локальной БД:
 
 ```powershell
 $env:DB_HOST = '127.0.0.1'
 $env:DB_PORT = '5433'
-$env:FIXFLOW_INTEGRATION = '1'
+$env:SERVICE_CENTER_INTEGRATION = '1'
 go test ./... -v -count=1
 ```
 

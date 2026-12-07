@@ -56,8 +56,6 @@ func ValidateOrder(d models.OrderInputDTO) error {
 	return nil
 }
 
-// SaveOrder locks the order and stock rows. Composition is immutable after issue:
-// the existing database trigger performs the actual write-off exactly once.
 func (r *OrderRepository) SaveOrder(ctx context.Context, d models.OrderInputDTO, master *int) error {
 	if err := ValidateOrder(d); err != nil {
 		return err
@@ -87,7 +85,6 @@ func (r *OrderRepository) SaveOrder(ctx context.Context, d models.OrderInputDTO,
 			return errors.New("выданный заказ доступен только для просмотра")
 		}
 		if master != nil {
-			// A technician can change diagnosis/composition and repair status, not commercial fields.
 			if d.Status == "issued" {
 				return errors.New("выдача заказа доступна менеджеру")
 			}
@@ -120,7 +117,6 @@ func (r *OrderRepository) SaveOrder(ctx context.Context, d models.OrderInputDTO,
 			return err
 		}
 	}
-	// Stable lock ordering prevents deadlocks for concurrent orders.
 	sort.Slice(d.Parts, func(i, j int) bool { return d.Parts[i].PartID < d.Parts[j].PartID })
 	for _, p := range d.Parts {
 		var stock int
