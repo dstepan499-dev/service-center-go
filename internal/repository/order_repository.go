@@ -18,7 +18,6 @@ func NewOrderRepository(db *sql.DB) *OrderRepository {
 	return &OrderRepository{db: db}
 }
 
-// GetAllOrders возвращает заказы с подстановкой строковых названий вместо ID (JOIN)
 func (r *OrderRepository) GetAllOrders(ctx context.Context, master *int) ([]models.OrderView, error) {
 	query := `
 		SELECT
@@ -77,7 +76,6 @@ func (r *OrderRepository) GetAllOrders(ctx context.Context, master *int) ([]mode
 	return orders, rows.Err()
 }
 
-// CreateOrder создает заказ и связывает его с дефектами и запчастями в единой транзакции (TCL)
 func (r *OrderRepository) CreateOrder(dto models.OrderInputDTO) error {
 	if strings.TrimSpace(dto.OrderNumber) == "" {
 		return errors.New("номер заказа обязателен для заполнения")
@@ -93,7 +91,6 @@ func (r *OrderRepository) CreateOrder(dto models.OrderInputDTO) error {
 	}
 	defer tx.Rollback()
 
-	// 1. Вставка в таблицу orders
 	orderQuery := `
 		INSERT INTO orders (order_number, item_id, client_type, client_id, master_id, acceptance_date, warranty_months, total_cost, status, quality)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
@@ -108,7 +105,6 @@ func (r *OrderRepository) CreateOrder(dto models.OrderInputDTO) error {
 		return fmt.Errorf("ошибка вставки заказа: %w", err)
 	}
 
-	// 2. Вставка в промежуточную таблицу order_faults
 	for _, fID := range dto.FaultIDs {
 		if fID > 0 {
 			_, err = tx.ExecContext(ctx, `INSERT INTO order_faults (order_id, fault_id) VALUES ($1, $2)`, newOrderID, fID)
@@ -118,7 +114,6 @@ func (r *OrderRepository) CreateOrder(dto models.OrderInputDTO) error {
 		}
 	}
 
-	// 3. Вставка в промежуточную таблицу order_parts
 	if dto.PartID != nil && *dto.PartID > 0 && dto.PartQuantity > 0 {
 		_, err = tx.ExecContext(ctx, `INSERT INTO order_parts (order_id, part_id, quantity) VALUES ($1, $2, $3)`,
 			newOrderID, *dto.PartID, dto.PartQuantity)
@@ -130,7 +125,6 @@ func (r *OrderRepository) CreateOrder(dto models.OrderInputDTO) error {
 	return tx.Commit()
 }
 
-// UpdateOrder обновляет существующий заказ
 func (r *OrderRepository) UpdateOrder(dto models.OrderInputDTO) error {
 	query := `
 		UPDATE orders
@@ -151,7 +145,6 @@ func (r *OrderRepository) UpdateOrder(dto models.OrderInputDTO) error {
 	return nil
 }
 
-// DeleteOrder удаляет заказ
 func (r *OrderRepository) DeleteOrder(id int) error {
 	_, err := r.db.Exec(`DELETE FROM orders WHERE id = $1`, id)
 	if err != nil {
@@ -160,14 +153,12 @@ func (r *OrderRepository) DeleteOrder(id int) error {
 	return nil
 }
 
-// GetOrderComposition возвращает список неисправностей и запчастей заказа
 func (r *OrderRepository) GetOrderComposition(orderID int) (*models.OrderDetail, error) {
 	detail := &models.OrderDetail{
 		Faults: []string{},
 		Parts:  []string{},
 	}
 
-	// Дефекты
 	fRows, err := r.db.Query(`
 		SELECT f.id, f.description || ' (' || f.fixed_cost || ' руб.)'
 		FROM order_faults of
@@ -194,7 +185,6 @@ func (r *OrderRepository) GetOrderComposition(orderID int) (*models.OrderDetail,
 		fRows.Close()
 	}
 
-	// Запчасти
 	pRows, err := r.db.Query(`
 		SELECT op.part_id, op.quantity, sp.name || ' x' || op.quantity || ' шт. (' || (sp.retail_price * op.quantity) || ' руб.)'
 		FROM order_parts op
@@ -223,7 +213,6 @@ func (r *OrderRepository) GetOrderComposition(orderID int) (*models.OrderDetail,
 	return detail, nil
 }
 
-// Вспомогательные методы для выпадающих списков (Select в модальном окне)
 func (r *OrderRepository) GetItemsLookup() ([]models.LookupItem, error) {
 	rows, err := r.db.Query(`
 		SELECT i.id, it.name || ' ' || b.name || ' (SN: ' || i.serial_number || ')'

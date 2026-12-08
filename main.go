@@ -15,15 +15,11 @@ import (
 var assets embed.FS
 
 func main() {
-	// Wails Windows WebView uses this local hostname in development.
-	// Trust only that exact hostname; never disable the dev-server host guard.
 	if os.Getenv("WAILS_DEV_ALLOWED_HOSTS") == "" {
 		os.Setenv("WAILS_DEV_ALLOWED_HOSTS", "wails.localhost")
 	}
-	// Create an instance of the app structure
 	app := NewApp()
 
-	// Create application with options
 	err := wails.Run(&options.App{
 		Title:     "ИС Сервисный центр",
 		Width:     1280,

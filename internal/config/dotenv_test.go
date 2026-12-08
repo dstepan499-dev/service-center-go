@@ -36,7 +36,6 @@ func TestParseEnvInvalid(t *testing.T) {
 	}
 }
 
-// Ensure environment changes made by the loader are undone even on failure.
 func unsetForTest(t *testing.T, key string) {
 	t.Helper()
 	value, exists := os.LookupEnv(key)
@@ -62,7 +61,7 @@ func writeEnv(t *testing.T, dir, text string) string {
 }
 
 func TestLoadEnvPaths(t *testing.T) {
-	const key = "FIXFLOW_TEST_DOTENV"
+	const key = "SERVICE_CENTER_TEST_DOTENV"
 	t.Run("fallback", func(t *testing.T) {
 		unsetForTest(t, key)
 		path := writeEnv(t, t.TempDir(), key+"=fallback")

@@ -1,4 +1,3 @@
--- 1. Справочники адресов и банков
 CREATE TABLE IF NOT EXISTS cities (
     id SERIAL PRIMARY KEY,
     name VARCHAR(100) UNIQUE NOT NULL
@@ -15,7 +14,6 @@ CREATE TABLE IF NOT EXISTS banks (
     name VARCHAR(150) UNIQUE NOT NULL
 );
 
--- 2. Справочники техники
 CREATE TABLE IF NOT EXISTS item_types (
     id SERIAL PRIMARY KEY,
     name VARCHAR(100) UNIQUE NOT NULL
@@ -33,7 +31,6 @@ CREATE TABLE IF NOT EXISTS brands (
     manufacturer_id INT NOT NULL REFERENCES manufacturers(id) ON UPDATE CASCADE ON DELETE RESTRICT
 );
 
--- 3. Справочники дефектов и кадровой структуры
 CREATE TABLE IF NOT EXISTS faults (
     id SERIAL PRIMARY KEY,
     description VARCHAR(255) UNIQUE NOT NULL,
@@ -62,7 +59,6 @@ CREATE TABLE IF NOT EXISTS positions (
     name VARCHAR(150) UNIQUE NOT NULL
 );
 
--- 4. Клиенты (физлица и юрлица)
 CREATE TABLE IF NOT EXISTS individuals (
     id SERIAL PRIMARY KEY,
     surname VARCHAR(100) NOT NULL CHECK (length(trim(surname)) > 0),
@@ -101,7 +97,6 @@ CREATE TABLE IF NOT EXISTS discount_cards (
     client_id INT NOT NULL
 );
 
--- 5. Персонал
 DO $$ BEGIN
     CREATE TYPE emp_status AS ENUM ('active', 'dismissed');
 EXCEPTION
@@ -139,7 +134,6 @@ CREATE TABLE IF NOT EXISTS employment_records (
     termination_reason VARCHAR(255)
 );
 
--- 6. Поставщики и складской запас
 CREATE TABLE IF NOT EXISTS suppliers (
     id SERIAL PRIMARY KEY,
     name VARCHAR(200) UNIQUE NOT NULL,
@@ -168,7 +162,6 @@ CREATE TABLE IF NOT EXISTS spare_parts (
     supplier_id INT NOT NULL REFERENCES suppliers(id) ON UPDATE CASCADE ON DELETE RESTRICT
 );
 
--- 7. Изделия и заказы
 CREATE TABLE IF NOT EXISTS items (
     id SERIAL PRIMARY KEY,
     item_type_id INT NOT NULL REFERENCES item_types(id) ON UPDATE CASCADE,
@@ -214,11 +207,10 @@ CREATE TABLE IF NOT EXISTS order_parts (
     quantity INT NOT NULL CHECK (quantity > 0)
 );
 
--- 8. Таблица пользователей приложения (Аутентификация и роли)
 CREATE TABLE IF NOT EXISTS app_users (
     id SERIAL PRIMARY KEY,
     username VARCHAR(50) UNIQUE NOT NULL,
-    password_hash VARCHAR(64) NOT NULL, -- SHA-256 (64 hex-символа)
+    password_hash VARCHAR(64) NOT NULL,
     role VARCHAR(30) NOT NULL CHECK (role IN ('director', 'manager', 'master', 'warehouse', 'admin')),
     full_name VARCHAR(150) NOT NULL,
     employee_id INT REFERENCES employees(id) ON DELETE SET NULL,
@@ -226,11 +218,9 @@ CREATE TABLE IF NOT EXISTS app_users (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 9. Индексы из ЛР5
 CREATE INDEX IF NOT EXISTS idx_orders_date_cost ON orders (acceptance_date DESC, total_cost ASC);
 CREATE INDEX IF NOT EXISTS idx_orders_master_id ON orders (master_id);
 
--- 10. Триггер списания запчастей из ЛР4
 CREATE OR REPLACE FUNCTION trigger_write_off_parts()
 RETURNS TRIGGER AS $$
 BEGIN

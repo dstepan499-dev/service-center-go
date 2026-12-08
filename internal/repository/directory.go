@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -24,6 +26,16 @@ type DirectoryTable struct {
 	Rows    []DirectoryRow `json:"rows"`
 }
 
+var (
+	personNamePattern    = regexp.MustCompile(`^\p{L}[\p{L}\p{M}]*([ '’\-]\p{L}[\p{L}\p{M}]*)*$`)
+	addressNumberPattern = regexp.MustCompile(`^[0-9]*[1-9][0-9]*\p{L}*((/|-| *(к\.?|корп\.?|корпус|стр\.?|строение) *)[0-9]*[1-9][0-9]*\p{L}*)*$`)
+	phonePattern         = regexp.MustCompile(`^\+?([0-9]([ -]?[0-9])*[ -]?)?(\([0-9]{2,5}\)[ -]?)?[0-9]([ -]?[0-9])*$`)
+	nonPhoneDigits       = regexp.MustCompile(`[^0-9]`)
+	okvedPattern         = regexp.MustCompile(`^[0-9]{2}(\.[0-9]|\.[0-9]{2}(\.[0-9]{1,2})?)?$`)
+	taxIDPattern         = regexp.MustCompile(`^([0-9]{10}|[0-9]{12})$`)
+	bankAccountPattern   = regexp.MustCompile(`^[0-9]{20}$`)
+)
+
 var directoryLists = map[string]string{
 	"clients": `SELECT 'Физлицо' AS "Тип", concat_ws(' ',surname,first_name,patronymic) AS "Клиент", phone AS "Телефон", id::text, 'individual' FROM individuals
 		UNION ALL SELECT 'Организация', name, phone, id::text, 'legal' FROM legal_entities ORDER BY 2, 1, 4`,
@@ -34,7 +46,6 @@ var directoryLists = map[string]string{
 		FROM suppliers s JOIN cities c ON c.id=s.city_id ORDER BY s.name`,
 }
 
-// Only these fixed table and column names are used to build SQL identifiers.
 var directoryTables = map[string]string{
 	"individual": "individuals",
 	"legal":      "legal_entities",
@@ -142,8 +153,6 @@ func DeleteDirectoryRecord(ctx context.Context, db *sql.DB, kind string, id int)
 		return directoryWriteResult(outcome, err)
 	}
 
-	// Client references are polymorphic. Serialize deletion with order writes
-	// before checking both tables that store a client type and ID.
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -185,7 +194,7 @@ func lockClient(ctx context.Context, tx *sql.Tx, kind string, id int, exclusive 
 func directoryFields(d models.DirectoryRecord) (string, []interface{}, error) {
 	trim := strings.TrimSpace
 	if d.Kind == "items" {
-		if d.ItemTypeID <= 0 || d.BrandID <= 0 || trim(d.SerialNumber) == "" || d.OperationMonths < 0 {
+		if d.ItemTypeID <= 0 || d.BrandID <= 0 || trim(d.SerialNumber) == "" || d.OperationMonths < 0 || d.OperationMonths > math.MaxInt32 {
 			return "", nil, errors.New("укажите тип, марку, серийный номер и корректный срок эксплуатации")
 		}
 		return "item_type_id, brand_id, serial_number, operation_months, photo_path",
@@ -194,9 +203,24 @@ func directoryFields(d models.DirectoryRecord) (string, []interface{}, error) {
 	if d.CityID <= 0 || d.StreetID <= 0 || trim(d.HouseNumber) == "" || trim(d.Phone) == "" {
 		return "", nil, errors.New("укажите город, улицу, номер дома и телефон")
 	}
+	phone := trim(d.Phone)
+	digitCount := len(nonPhoneDigits.ReplaceAllString(phone, ""))
+	if !phonePattern.MatchString(phone) || digitCount < 10 || digitCount > 15 {
+		return "", nil, errors.New("укажите телефон из 10–15 цифр")
+	}
+	if !addressNumberPattern.MatchString(strings.ToLower(trim(d.HouseNumber))) {
+		return "", nil, errors.New("укажите корректный номер дома, например 12, 12А или 50/2")
+	}
 	if d.Kind == "individual" {
 		if trim(d.Surname) == "" || trim(d.FirstName) == "" {
 			return "", nil, errors.New("укажите фамилию и имя клиента")
+		}
+		if !personNamePattern.MatchString(trim(d.Surname)) || !personNamePattern.MatchString(trim(d.FirstName)) ||
+			(trim(d.Patronymic) != "" && !personNamePattern.MatchString(trim(d.Patronymic))) {
+			return "", nil, errors.New("проверьте формат ФИО клиента")
+		}
+		if apartment := trim(d.ApartmentNumber); apartment != "" && !addressNumberPattern.MatchString(strings.ToLower(apartment)) {
+			return "", nil, errors.New("укажите корректный номер квартиры или оставьте поле пустым")
 		}
 		return "surname, first_name, patronymic, house_number, apartment_number, phone, street_id, city_id",
 			[]interface{}{trim(d.Surname), trim(d.FirstName), optionalDirectoryText(d.Patronymic), trim(d.HouseNumber),
@@ -206,6 +230,19 @@ func directoryFields(d models.DirectoryRecord) (string, []interface{}, error) {
 		trim(d.HeadSurname) == "" || trim(d.HeadFirstName) == "" || trim(d.INN) == "" ||
 		trim(d.PaymentAccount) == "" || trim(d.CorrAccount) == "" {
 		return "", nil, errors.New("заполните реквизиты, сведения о руководителе и выберите банк")
+	}
+	if !personNamePattern.MatchString(trim(d.HeadSurname)) || !personNamePattern.MatchString(trim(d.HeadFirstName)) ||
+		(trim(d.HeadPatronymic) != "" && !personNamePattern.MatchString(trim(d.HeadPatronymic))) {
+		return "", nil, errors.New("проверьте формат ФИО руководителя")
+	}
+	if !okvedPattern.MatchString(trim(d.OKCode)) {
+		return "", nil, errors.New("укажите код ОКВЭД, например 95.22")
+	}
+	if !taxIDPattern.MatchString(trim(d.INN)) {
+		return "", nil, errors.New("ИНН должен содержать 10 или 12 цифр")
+	}
+	if !bankAccountPattern.MatchString(trim(d.PaymentAccount)) || !bankAccountPattern.MatchString(trim(d.CorrAccount)) {
+		return "", nil, errors.New("расчётный и корреспондентский счета должны содержать по 20 цифр")
 	}
 	phoneColumn := "phone"
 	if d.Kind == "suppliers" {

@@ -15,7 +15,6 @@ type TableResult struct {
 	Truncated bool            `json:"truncated"`
 }
 
-// ReadTable is used only with fixed application SQL or the restricted report pool.
 type tableQuerier interface {
 	QueryContext(context.Context, string, ...interface{}) (*sql.Rows, error)
 }
@@ -85,7 +84,6 @@ func Analytics(ctx context.Context, db *sql.DB, from, to string) (Dashboard, err
 	if e != nil || end.Before(start) {
 		return d, errors.New("неверный диапазон дат")
 	}
-	// All metrics use the acceptance-date cohort; revenue counts only issued orders.
 	tx, e := db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
 	if e != nil {
 		return d, e
@@ -133,7 +131,6 @@ func RunReport(ctx context.Context, db *sql.DB, query string) (TableResult, erro
 	if len(q) > 20000 || !strings.HasPrefix(strings.ToUpper(q), "SELECT ") {
 		return TableResult{}, errors.New("разрешён один SELECT-запрос (до 20000 символов)")
 	}
-	// The database role, not this prefix check, is the security boundary.
 	tx, err := db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
 		return TableResult{}, fmt.Errorf("отчётное соединение: %w (проверьте миграцию 03_reporting_role.sql)", err)

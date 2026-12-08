@@ -7,7 +7,7 @@ import (
 type User struct {
 	ID         int       `json:"id"`
 	Username   string    `json:"username"`
-	Role       string    `json:"role"` // director, manager, master, warehouse, admin
+	Role       string    `json:"role"`
 	FullName   string    `json:"fullName"`
 	EmployeeID *int      `json:"employeeId"`
 	IsActive   bool      `json:"isActive"`

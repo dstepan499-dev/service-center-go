@@ -1,6 +1,5 @@
 package models
 
-// SparePartView - деталь с именем поставщика вместо supplier_id
 type SparePartView struct {
 	ID            int     `json:"id"`
 	Article       string  `json:"article"`
@@ -9,7 +8,7 @@ type SparePartView struct {
 	PurchasePrice float64 `json:"purchasePrice"`
 	RetailPrice   float64 `json:"retailPrice"`
 	SupplierID    int     `json:"supplierId"`
-	SupplierName  string  `json:"supplierName"` // Название компании-поставщика
+	SupplierName  string  `json:"supplierName"`
 }
 
 type SparePartInputDTO struct {

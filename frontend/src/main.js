@@ -10,6 +10,7 @@ const money = (value) => new Intl.NumberFormat(locale(), {style:'currency', curr
 const localDate = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 const show = (element, visible) => { element.hidden = !visible; element.classList.toggle('hidden', !visible); };
 const statusNames = {diagnostics:'Диагностика', repair:'Ремонт', ready:'Готов', issued:'Выдан'};
+const orderNumberPattern = /^ORD-[0-9]+(-[0-9]+)?$/;
 const roleNames = {director:'Директор', admin:'Администратор', manager:'Менеджер', master:'Мастер', warehouse:'Кладовщик'};
 const sections = {
  orders:['Заказы на ремонт','Приём, диагностика и движение заказов'],
@@ -45,7 +46,6 @@ function requireSuccess(response) { if(!response?.success)throw new Error(respon
 function isAdmin() { return ['director','admin'].includes(state.user?.role); }
 function canManageParts() { return ['director','admin','warehouse'].includes(state.user?.role); }
 
-// Single modal host prevents overlapping dialogs; keyboard focus stays inside it.
 const modalFocusSelector = 'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]';
 let lastFocus, modalBusy=false;
 function openModal(title, html) {
@@ -224,8 +224,27 @@ async function editOrder(order=null) {
  if(generation!==state.generation)return;
  const d=order||{orderNumber:`ORD-${Date.now()}`,acceptanceDate:localDate(),warrantyMonths:6,totalCost:1500,status:'diagnostics',quality:'success',clientType:'individual'};
  const technician=state.user.role==='master',locked=technician?'disabled':'';
- openModal(order ? t('Заказ {number}', {number: order.orderNumber}) : 'Новый заказ',`<form id="modal-form"><div class="form-grid">${field('Номер заказа *','f-number',d.orderNumber,'text',`required maxlength="30" ${locked}`)}${field('Дата приёма *','f-date',d.acceptanceDate,'date',`required ${locked}`)}<label>${t("Техника *")}<select id="f-item" required ${locked}>${options(items,d.itemId)}</select></label><label>${t("Клиент *")}<select id="f-client" required ${locked}>${options(clients,`${d.clientType}:${d.clientId}`,true)}</select><small>${t("Физические лица и организации")}</small></label><label>${t("Мастер *")}<select id="f-master" required ${locked}>${options(masters,d.masterId)}</select></label>${field('Гарантия, месяцев *','f-warranty',d.warrantyMonths,'number',`required min="1" max="120" step="1" ${locked}`)}${field('Стоимость, ₽ *','f-cost',d.totalCost,'number',`required min="0" max="9999999999.99" step="0.01" ${locked}`)}<label>${t("Статус *")}<select id="f-status">${Object.entries(statusNames).filter(([key])=>!technician||key!=='issued').map(([key,label])=>`<option value="${key}" ${d.status===key?'selected':''}>${t(label)}</option>`).join('')}</select></label>${field('Дата выдачи','f-issue',d.issueDate||'','date',locked)}<label>${t("Качество")}<select id="f-quality"><option value="success">${t("Без гарантийного брака")}</option><option value="warranty_defect" ${d.quality==='warranty_defect'?'selected':''}>${t("Гарантийный брак")}</option></select></label><div class="form-divider span-2">${t("ДЕФЕКТОВКА И КОМПЛЕКТУЮЩИЕ")}</div><label class="span-2">${t("Выявленные дефекты")}<select id="f-faults" multiple>${options(faults)}</select><small>${t("Удерживайте Ctrl для выбора нескольких дефектов.")}</small></label><div class="span-2"><label>${t("Используемые запчасти")}</label><div id="order-part-rows"></div><button type="button" id="append-part" style="margin-top:12px">${t("＋ Добавить запчасть")}</button><p class="table-note">${t("Списание произойдёт при выдаче. До выдачи детали не резервируются.")}</p></div></div>${formActions('Сохранить заказ')}</form>`);
+ const dateBounds = `min="0001-01-01" max="${localDate()}"`;
+ openModal(order ? t('Заказ {number}', {number: order.orderNumber}) : 'Новый заказ',`<form id="modal-form"><div class="form-grid">${field('Номер заказа *','f-number',d.orderNumber,'text',`required maxlength="30" ${locked}`)}${field('Дата приёма *','f-date',d.acceptanceDate,'date',`required ${dateBounds} ${locked}`)}<label>${t("Техника *")}<select id="f-item" required ${locked}><option value="">${t("Выберите значение")}</option>${options(items,d.itemId)}</select></label><label>${t("Клиент *")}<select id="f-client" required ${locked}><option value="">${t("Выберите значение")}</option>${options(clients,`${d.clientType}:${d.clientId}`,true)}</select><small>${t("Физические лица и организации")}</small></label><label>${t("Мастер *")}<select id="f-master" required ${locked}><option value="">${t("Выберите значение")}</option>${options(masters,d.masterId)}</select></label>${field('Гарантия, месяцев *','f-warranty',d.warrantyMonths,'number',`required min="1" max="120" step="1" ${locked}`)}${field('Стоимость, ₽ *','f-cost',d.totalCost,'number',`required min="0" max="9999999999.99" step="0.01" ${locked}`)}<label>${t("Статус *")}<select id="f-status">${Object.entries(statusNames).filter(([key])=>!technician||key!=='issued').map(([key,label])=>`<option value="${key}" ${d.status===key?'selected':''}>${t(label)}</option>`).join('')}</select></label>${field('Дата выдачи','f-issue',d.issueDate||'','date',dateBounds)}<label>${t("Качество")}<select id="f-quality"><option value="success">${t("Без гарантийного брака")}</option><option value="warranty_defect" ${d.quality==='warranty_defect'?'selected':''}>${t("Гарантийный брак")}</option></select></label><div class="form-divider span-2">${t("ДЕФЕКТОВКА И КОМПЛЕКТУЮЩИЕ")}</div><label class="span-2">${t("Выявленные дефекты")}<select id="f-faults" multiple>${options(faults)}</select><small>${t("Удерживайте Ctrl для выбора нескольких дефектов.")}</small></label><div class="span-2"><label>${t("Используемые запчасти")}</label><div id="order-part-rows"></div><button type="button" id="append-part" style="margin-top:12px">${t("＋ Добавить запчасть")}</button><p class="table-note">${t("Списание произойдёт при выдаче. До выдачи детали не резервируются.")}</p></div></div>${formActions('Сохранить заказ')}</form>`);
  const availableParts=[...(parts||[])];for(const p of detail.partItems||[]){if(!availableParts.some(x=>x.id===p.partId))availableParts.push({id:p.partId,name:t('Деталь №{id} (остаток 0)', {id: p.partId})});}
+ const orderNumber = $('f-number');
+ const validateNumber = () => {
+  const value = orderNumber.value.trim();
+  const valid = value && (value === order?.orderNumber || orderNumberPattern.test(value));
+  orderNumber.setCustomValidity(valid ? '' : t('введите номер заказа в формате ORD-123 или ORD-2026-001, до 30 символов'));
+ };
+ orderNumber.addEventListener('input', validateNumber);
+ validateNumber();
+ const status = $('f-status');
+ const acceptanceDate = $('f-date');
+ const issueDate = $('f-issue');
+ const updateIssueDate = () => {
+  issueDate.disabled = technician || status.value !== 'issued';
+  issueDate.min = acceptanceDate.value || '0001-01-01';
+ };
+ status.addEventListener('change', updateIssueDate);
+ acceptanceDate.addEventListener('input', updateIssueDate);
+ updateIssueDate();
  for(const option of $('f-faults').options)option.selected=(detail.faultIds||[]).includes(Number(option.value));
  const addRow=(part={})=>{
   const row=document.createElement('div');row.className='part-row';row.innerHTML=`<select aria-label="${t("Запчасть")}" required><option value="">${t("Выберите деталь")}</option>${options(availableParts,part.partId)}</select><input aria-label="${t("Количество")}" type="number" min="1" step="1" max="2147483647" required value="${part.quantity||1}"><button type="button" aria-label="${t("Удалить запчасть")}">✕</button>`;
@@ -234,14 +253,22 @@ async function editOrder(order=null) {
  (detail.partItems||[]).forEach(addRow);$('append-part').addEventListener('click',()=>addRow());
  bindModalForm(async()=>{
   const [clientType,clientId]=$('f-client').value.split(':');
-  const dto={id:order?.id||0,orderNumber:$('f-number').value.trim(),itemId:Number($('f-item').value),clientType,clientId:Number(clientId),masterId:Number($('f-master').value),acceptanceDate:$('f-date').value,warrantyMonths:Number($('f-warranty').value),totalCost:Number($('f-cost').value),status:$('f-status').value,quality:$('f-quality').value,issueDate:$('f-issue').value||null,faultIds:[...$('f-faults').selectedOptions].map(o=>Number(o.value)),parts:[...$('order-part-rows').children].map(row=>({partId:Number(row.querySelector('select').value),quantity:Number(row.querySelector('input').value)}))};
+  const dto={id:order?.id||0,orderNumber:$('f-number').value.trim(),itemId:Number($('f-item').value),clientType,clientId:Number(clientId),masterId:Number($('f-master').value),acceptanceDate:$('f-date').value,warrantyMonths:Number($('f-warranty').value),totalCost:Number($('f-cost').value),status:$('f-status').value,quality:$('f-quality').value,issueDate:issueDate.disabled?null:issueDate.value||null,faultIds:[...$('f-faults').selectedOptions].map(o=>Number(o.value)),parts:[...$('order-part-rows').children].map(row=>({partId:Number(row.querySelector('select').value),quantity:Number(row.querySelector('input').value)}))};
   if(new Set(dto.parts.map(p=>p.partId)).size!==dto.parts.length)throw new Error('Объедините одинаковые запчасти в одну строку');
   const response=await (order?API.UpdateOrder(dto):API.CreateOrder(dto));if(response.success)await loadOrders();return response;
  });
 }
 bind('add-order',()=>busy($('add-order'),()=>editOrder()));
 async function editPart(part=null) {
- const suppliers=await API.GetSuppliersLookup();const p=part||{stockQuantity:0,purchasePrice:0,retailPrice:0};
+ const suppliers = await API.GetSuppliersLookup() ?? [];
+ const p = part ?? {
+  article: `DEMO-${randomDemoDigits(16)}`,
+  name: t('Демонстрационная деталь'),
+  stockQuantity: 10,
+  purchasePrice: 500,
+  retailPrice: 750,
+  supplierId: suppliers[0]?.id,
+ };
  openModal(part?'Редактирование детали':'Новая деталь',`<form id="modal-form"><div class="form-grid">${field('Артикул *','p-article',p.article,'text','required maxlength="50"')}${field('Наименование *','p-name',p.name,'text','required maxlength="150"')}${field('Остаток *','p-stock',p.stockQuantity,'number','required min="0" max="2147483647" step="1"')}${field('Закупочная цена, ₽ *','p-purchase',p.purchasePrice,'number','required min="0" max="99999999.99" step="0.01"')}${field('Розничная цена, ₽ *','p-retail',p.retailPrice,'number','required min="0" max="99999999.99" step="0.01"')}<label>${t("Поставщик *")}<select id="p-supplier" required>${options(suppliers,p.supplierId)}</select></label></div>${formActions()}</form>`);
  bindModalForm(async()=>{const dto={id:part?.id||0,article:$('p-article').value.trim(),name:$('p-name').value.trim(),stockQuantity:Number($('p-stock').value),purchasePrice:Number($('p-purchase').value),retailPrice:Number($('p-retail').value),supplierId:Number($('p-supplier').value)};const response=await(part?API.UpdateSparePart(dto):API.CreateSparePart(dto));if(response.success)await loadParts();return response;});
 }
@@ -274,36 +301,42 @@ function renderResult(id, data, kind, term = '', actions) {
  $(id).innerHTML = `<thead>${header}</thead><tbody>${body}</tbody>`;
 }
 
+const personNamePattern = String.raw`\p{L}[\p{L}\p{M}]*([ '’\-]\p{L}[\p{L}\p{M}]*)*`;
+const addressNumberPattern = String.raw`[0-9]*[1-9][0-9]*\p{L}*((/|-| *([кК]\.?|[кК][оО][рР][пП](\.?|[уУ][сС])|[сС][тТ][рР](\.?|[оО][еЕ][нН][иИ][еЕ])) *)[0-9]*[1-9][0-9]*\p{L}*)*`;
+const phonePattern = String.raw`(?=([^0-9]*[0-9]){10,15}[^0-9]*$)\+?([0-9]([ \-]?[0-9])*[ \-]?)?(\([0-9]{2,5}\)[ \-]?)?[0-9]([ \-]?[0-9])*`;
+const personNameAttributes = `maxlength="100" pattern="${personNamePattern}" title="Буквы, пробел, дефис или апостроф"`;
+const addressNumberAttributes = `maxlength="15" pattern="${addressNumberPattern}" title="Номер, например 12, 12А или 50/2"`;
+const bankAccountAttributes = 'required inputmode="numeric" maxlength="20" pattern="[0-9]{20}" title="20 цифр"';
 const addressFields = {
  city_id: ['Город', 'select'],
  street_id: ['Улица', 'select'],
- house_number: ['Номер дома', 'text', 'required maxlength="15"'],
+ house_number: ['Номер дома', 'text', `required ${addressNumberAttributes}`],
 };
-const phoneField = ['Телефон', 'tel', 'required maxlength="20"'];
+const phoneField = ['Телефон', 'tel', `required maxlength="20" pattern="${phonePattern}" title="10–15 цифр, допускаются плюс, пробелы, скобки и дефисы"`];
 const organizationFields = {
  name: ['Наименование', 'text', 'required maxlength="200"'],
  abbreviation: ['Организационно-правовая форма', 'text', 'required maxlength="10"'],
- ok_code: ['Код ОКВЭД', 'text', 'required maxlength="20"'],
+ ok_code: ['Код ОКВЭД', 'text', 'required maxlength="8" pattern="[0-9]{2}([.][0-9]|[.][0-9]{2}([.][0-9]{1,2})?)?" title="Код ОКВЭД, например 95.22"'],
  phone: phoneField,
  ...addressFields,
- head_surname: ['Фамилия руководителя', 'text', 'required maxlength="100"'],
- head_first_name: ['Имя руководителя', 'text', 'required maxlength="100"'],
- head_patronymic: ['Отчество руководителя', 'text', 'maxlength="100"'],
+ head_surname: ['Фамилия руководителя', 'text', `required ${personNameAttributes}`],
+ head_first_name: ['Имя руководителя', 'text', `required ${personNameAttributes}`],
+ head_patronymic: ['Отчество руководителя', 'text', personNameAttributes],
  inn: ['ИНН', 'text', 'required inputmode="numeric" maxlength="12" pattern="[0-9]{10}|[0-9]{12}" title="10 или 12 цифр"'],
  bank_id: ['Банк', 'select'],
- payment_account: ['Расчётный счёт', 'text', 'required inputmode="numeric" maxlength="20" pattern="[0-9]{20}" title="20 цифр"'],
- corr_account: ['Корреспондентский счёт', 'text', 'required maxlength="20"'],
+ payment_account: ['Расчётный счёт', 'text', bankAccountAttributes],
+ corr_account: ['Корреспондентский счёт', 'text', bankAccountAttributes],
 };
 const directoryForms = {
  individual: {
   title: 'Физическое лицо', add: 'Добавить физлицо',
   fields: {
-   surname: ['Фамилия', 'text', 'required maxlength="100"'],
-   first_name: ['Имя', 'text', 'required maxlength="100"'],
-   patronymic: ['Отчество', 'text', 'maxlength="100"'],
+   surname: ['Фамилия', 'text', `required ${personNameAttributes}`],
+   first_name: ['Имя', 'text', `required ${personNameAttributes}`],
+   patronymic: ['Отчество', 'text', personNameAttributes],
    phone: phoneField,
    ...addressFields,
-   apartment_number: ['Квартира', 'text', 'maxlength="15"'],
+   apartment_number: ['Квартира', 'text', addressNumberAttributes],
   },
  },
  legal: {
@@ -642,7 +675,7 @@ function applyLanguage(language) {
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   document.querySelectorAll('[data-theme-toggle]').forEach(button => button.setAttribute('aria-pressed', String(theme === 'dark')));
-  try { localStorage.setItem('fixflow-theme', theme); } catch {}
+  try { localStorage.setItem('service-center-theme', theme); } catch {}
   if (state.dashboard && state.tab === 'analytics') drawCharts(state.dashboard);
 }
 
@@ -654,7 +687,7 @@ document.addEventListener('click', event => {
 
 let theme = 'light';
 try {
-  if (localStorage.getItem('fixflow-theme') === 'dark') theme = 'dark';
+  if (localStorage.getItem('service-center-theme') === 'dark') theme = 'dark';
 } catch {}
 setTheme(theme);
 applyLanguage(currentLanguage());
