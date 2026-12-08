@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"math"
 	"os"
 	"service-center-go/internal/config"
 	"service-center-go/internal/models"
@@ -10,6 +12,24 @@ import (
 	"testing"
 	"time"
 )
+
+func TestValidatePartNumbers(t *testing.T) {
+	part := models.SparePartInputDTO{Article: "TEST-1", Name: "Деталь", SupplierID: 1, RetailPrice: 99.99}
+	if err := validatePart(part); err != nil {
+		t.Fatal(err)
+	}
+	cases := []models.SparePartInputDTO{
+		{Article: part.Article, Name: part.Name, SupplierID: 1, StockQuantity: -1},
+		{Article: part.Article, Name: part.Name, SupplierID: 1, PurchasePrice: 0.001},
+		{Article: part.Article, Name: part.Name, SupplierID: 1, RetailPrice: 100000000},
+		{Article: part.Article, Name: part.Name, SupplierID: 1, RetailPrice: math.Inf(1)},
+	}
+	for _, invalid := range cases {
+		if err := validatePart(invalid); err == nil {
+			t.Errorf("invalid part accepted: %+v", invalid)
+		}
+	}
+}
 
 func TestUnauthenticatedAccess(t *testing.T) {
 	a := NewApp()
@@ -100,7 +120,7 @@ func TestIntegration(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	d := models.OrderInputDTO{OrderNumber: "TEST-" + time.Now().Format("150405.000000"), ClientType: "individual", AcceptanceDate: time.Now().Format("2006-01-02"), WarrantyMonths: 6, TotalCost: 0, Status: "diagnostics", Quality: "success"}
+	d := models.OrderInputDTO{OrderNumber: fmt.Sprintf("ORD-%d", time.Now().UnixNano()), ClientType: "individual", AcceptanceDate: time.Now().Format("2006-01-02"), WarrantyMonths: 6, TotalCost: 0, Status: "diagnostics", Quality: "success"}
 	if e := a.db.QueryRow(`SELECT (SELECT min(id) FROM items),(SELECT min(id) FROM individuals),(SELECT e.id FROM employees e JOIN positions p ON p.id=e.position_id WHERE p.name ILIKE '%мастер%' AND e.status='active' LIMIT 1)`).Scan(&d.ItemID, &d.ClientID, &d.MasterID); e != nil {
 		t.Fatal(e)
 	}

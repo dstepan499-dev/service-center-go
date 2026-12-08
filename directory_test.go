@@ -42,7 +42,7 @@ func TestDirectoryIntegration(t *testing.T) {
 	}
 	stamp := fmt.Sprint(time.Now().UnixNano())
 	contact := models.DirectoryRecord{
-		HouseNumber: "9", Phone: "+" + stamp,
+		HouseNumber: "9", Phone: "+7" + stamp[len(stamp)-10:],
 		CityID: first(address, "city_id"), StreetID: first(address, "street_id"),
 	}
 	company := contact
@@ -113,7 +113,7 @@ func TestDirectoryIntegration(t *testing.T) {
 	if err != nil || len(masters) == 0 {
 		t.Fatalf("test requires an active master: %v", err)
 	}
-	orderNumber := "T-" + stamp
+	orderNumber := "ORD-" + stamp
 	check(app.CreateOrder(models.OrderInputDTO{
 		OrderNumber: orderNumber, ItemID: device.ID, ClientID: person.ID, ClientType: person.Kind,
 		MasterID: masters[0].ID, AcceptanceDate: time.Now().Format("2006-01-02"), WarrantyMonths: 6,

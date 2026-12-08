@@ -277,8 +277,11 @@ func validatePart(d models.SparePartInputDTO) error {
 	if strings.TrimSpace(d.Article) == "" || len(d.Article) > 50 || strings.TrimSpace(d.Name) == "" || len([]rune(d.Name)) > 150 || d.SupplierID <= 0 {
 		return errors.New("заполните артикул, название и поставщика")
 	}
-	if d.StockQuantity < 0 || d.PurchasePrice < 0 || d.RetailPrice < 0 || math.IsNaN(d.PurchasePrice) || math.IsNaN(d.RetailPrice) || math.IsInf(d.PurchasePrice, 0) || math.IsInf(d.RetailPrice, 0) {
-		return errors.New("цены и остаток должны быть неотрицательными числами")
+	if d.StockQuantity < 0 || d.StockQuantity > math.MaxInt32 {
+		return errors.New("остаток должен быть целым числом от 0 до 2147483647")
+	}
+	if !repository.ValidMoney(d.PurchasePrice, 99999999.99) || !repository.ValidMoney(d.RetailPrice, 99999999.99) {
+		return errors.New("цены должны быть от 0 до 99999999,99 с точностью до копеек")
 	}
 	return nil
 }
